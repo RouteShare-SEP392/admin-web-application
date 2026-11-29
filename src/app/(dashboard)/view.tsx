@@ -34,7 +34,6 @@ export function DashboardView() {
     <>
       <PageHeader
         title="Tổng quan"
-        description="Không gian vận hành RouteShare"
         action={<Button variant="secondary" disabled={loading} onClick={() => void refetch()}><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} aria-hidden />Làm mới</Button>}
         mocked={isProposedApiMocked()}
       />
@@ -45,30 +44,30 @@ export function DashboardView() {
             <Skeleton key={i} className="h-28" />
           ))}
         </div>
-      ) : !stats ? (
+      ) : error || !stats ? (
         <Card>
           <ErrorState error={error} onRetry={() => refetch()} />
         </Card>
       ) : (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line xl:grid-cols-4">
+          <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line min-[420px]:grid-cols-2 xl:grid-cols-4">
             <StatTile
               icon={Users}
               label="Người dùng"
               value={stats.totalUsers}
-              note={`+${formatNumber(stats.newUsersLast7Days)} trong 7 ngày qua`}
+              note={`+${formatNumber(stats.newUsersLast7Days)} trong 7 ngày gần nhất (giờ Việt Nam)`}
             />
             <StatTile
               icon={UserCheck}
               label="Tài xế đã duyệt"
               value={stats.approvedDrivers}
-              note="Đủ điều kiện đăng chuyến"
+              note="Hồ sơ tài xế ở trạng thái đã duyệt"
             />
             <StatTile
               icon={Route}
-              label="Chuyến đang hoạt động"
+              label="Chuyến đã đăng hoặc đang chạy"
               value={stats.activeTrips}
-              note="Đang mở đặt chỗ hoặc đang chạy"
+              note="Theo trạng thái chuyến"
             />
             <StatTile
               icon={IdCard}
@@ -82,7 +81,7 @@ export function DashboardView() {
             <Card>
               <CardHeader
                 title="Người dùng mới"
-                description="Số tài khoản đăng ký mỗi ngày trong 7 ngày qua"
+                description="Số tài khoản đăng ký mỗi ngày trong 7 ngày gần nhất (giờ Việt Nam)"
               />
               <SignupsChart days={stats.signupsByDay} />
             </Card>

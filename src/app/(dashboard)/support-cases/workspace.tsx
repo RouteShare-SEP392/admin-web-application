@@ -235,7 +235,7 @@ const date = (s: string) =>
     dateStyle: "short",
     timeStyle: "short",
   }).format(new Date(s));
-const field = "rounded-xl border border-line bg-white p-3";
+const field = "min-w-0 max-w-full rounded-lg border border-line bg-white px-3 py-2";
 const button =
   "rounded-xl bg-brand-700 px-4 py-2 font-semibold text-white disabled:opacity-50";
 
@@ -699,10 +699,12 @@ export function SupportWorkspace() {
       assignee: mine ? session?.me.id : assigned || null,
     },
     fetchPolicy: "network-only",
+    skip: view !== "queue" || (mine && !session?.me.id),
   });
-  const rows = data?.adminSupportCases ?? [];
+  const rows = loading || error ? [] : data?.adminSupportCases ?? [];
   const admins = adminData?.supportAssignableAdmins ?? [];
   const reset = () => {
+    setSelected(undefined);
     setAfter(undefined);
     setTrail([]);
   };
@@ -803,7 +805,7 @@ export function SupportWorkspace() {
               Tải lại
             </button>
           </div>
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
             <div className="overflow-x-auto rounded-2xl border border-line bg-white">
               <table className="w-full text-left text-sm">
                 <thead>
@@ -866,6 +868,7 @@ export function SupportWorkspace() {
                 {trail.length ? (
                   <button
                     onClick={() => {
+                      setSelected(undefined);
                       setAfter(trail.at(-1));
                       setTrail(trail.slice(0, -1));
                     }}
@@ -876,6 +879,7 @@ export function SupportWorkspace() {
                 {rows.length === 25 ? (
                   <button
                     onClick={() => {
+                      setSelected(undefined);
                       setTrail([...trail, after]);
                       setAfter(rows.at(-1)?.id);
                     }}

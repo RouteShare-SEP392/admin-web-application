@@ -7,7 +7,10 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Route,
+  CalendarClock,
   Settings,
   ShieldAlert,
   Users,
@@ -23,8 +26,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ME, PENDING_COUNTS } from "@/lib/graphql";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./ui/misc";
@@ -54,7 +58,7 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
       { href: "/users", label: "Người dùng", icon: Users },
       { href: "/trips", label: "Chuyến đi", icon: Route },
       { href: "/journey-history", label: "Lịch sử hành trình", icon: History },
-      { href: "/trip-operations", label: "Lịch định kỳ & thay đổi", icon: History },
+      { href: "/trip-operations", label: "Lịch định kỳ & thay đổi", icon: CalendarClock },
       { href: "/operations/bookings", label: "Đặt chỗ", icon: ClipboardList },
       { href: "/violations", label: "Phản ánh & điểm tuân thủ", icon: ShieldAlert },
       { href: "/operations/reviews", label: "Đánh giá", icon: Star },
@@ -92,61 +96,93 @@ async function logout() {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const menuClose = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+  const [compact, setCompact] = useState(false);
+  const ToggleIcon = compact ? PanelLeftOpen : PanelLeftClose;
   const { data: meData } = useQuery(ME);
   const { data: pending } = useQuery(PENDING_COUNTS);
 
   const counts = {
-    drivers: pending?.adminPendingDriverVerifications.length ?? 0,
-    vehicles: pending?.adminPendingVehicleVerifications.length ?? 0,
+    drivers: pending?.adminVerificationCounts.drivers ?? 0,
+    vehicles: pending?.adminVerificationCounts.vehicles ?? 0,
   };
   const admin = meData?.me;
   const currentSection = NAV.flatMap((group) => group.items).find((item) => isActive(pathname, item.href));
 
+  function closeMenu() {
+    setMenuOpen(false);
+    menuTrigger.current?.focus();
+  }
+
   return (
-    <div className="min-h-dvh lg:pl-72">
+    <div
+      className={cn("rs-app-shell min-h-dvh", compact && "rs-app-shell-compact")}
+      onKeyDown={(event) => {
+        if (!menuOpen || !window.matchMedia("(width < 64rem)").matches) return;
+        if (event.key === "Escape") closeMenu();
+        if (event.key !== "Tab" || !sidebar.current) return;
+
+        const controls = [...sidebar.current.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)")]
+          .filter((control) => control.getClientRects().length > 0);
+        const first = controls[0];
+        const last = controls.at(-1);
+        const active = document.activeElement;
+        if (!sidebar.current.contains(active) || (event.shiftKey ? active === first : active === last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }}
+    >
       <a href="#admin-content" className="sr-only fixed top-3 left-3 z-50 rounded-lg bg-white px-4 py-3 text-brand-900 shadow-lg focus:not-sr-only">Đến nội dung chính</a>
       {menuOpen ? (
         <button
           type="button"
           aria-label="Đóng menu"
           className="fixed inset-0 z-30 bg-brand-900/40 lg:hidden"
-          onClick={() => setMenuOpen(false)}
+          tabIndex={-1}
+          onClick={closeMenu}
         />
       ) : null}
 
       <aside
+        ref={sidebar}
         className={cn(
-          "rs-app-sidebar fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-line bg-white text-ink transition-transform lg:translate-x-0",
-          menuOpen ? "translate-x-0" : "-translate-x-full",
+          "rs-app-sidebar fixed inset-y-0 left-0 z-40 flex w-60 max-w-[calc(100vw-2rem)] flex-col border-r border-line bg-white text-ink lg:visible lg:translate-x-0",
+          menuOpen ? "visible translate-x-0" : "invisible -translate-x-full",
         )}
       >
-        <div className="flex h-20 items-center justify-between border-b border-line px-5">
+        <div className="rs-sidebar-brand flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
           <Link href="/" className="flex items-center gap-2.5" onClick={() => setMenuOpen(false)}>
-            <img
+            <Image
               src="/routeshare-logo.png"
               alt="RouteShare"
+              width={32}
+              height={32}
+              unoptimized
               className="size-8 shrink-0 rounded-lg object-contain"
             />
-            <span className="leading-tight">
+            <span className="rs-sidebar-label leading-tight">
               <span className="block font-semibold">RouteShare</span>
-              <span className="mt-1 block text-[10px] font-medium tracking-[0.16em] text-muted uppercase">Quản trị vận hành</span>
             </span>
           </Link>
           <button
+            ref={menuClose}
             type="button"
             aria-label="Đóng menu"
-              className="rounded-lg p-1.5 text-muted hover:bg-gray-100 lg:hidden"
-            onClick={() => setMenuOpen(false)}
+            className="rounded-lg p-1.5 text-muted hover:bg-gray-100 lg:hidden"
+            onClick={closeMenu}
           >
             <X className="size-5" />
           </button>
         </div>
 
-        <nav className="rs-sidebar-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-2" aria-label="Điều hướng chính">
+        <nav id="admin-navigation" className="rs-sidebar-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 py-2" aria-label="Điều hướng chính">
           {NAV.map((group, index) => (
-            <div key={group.title ?? index} className="mb-4" data-nav-group={group.title ?? "Tổng quan"}>
+            <div key={group.title ?? index} className="rs-sidebar-group mb-2" data-nav-group={group.title ?? "Tổng quan"}>
               {group.title ? (
-                <p className="px-3 pb-1.5 text-[10px] font-semibold tracking-widest text-subtle uppercase">
+                <p className="rs-sidebar-label px-3 pb-1 text-[10px] font-semibold tracking-wider text-subtle uppercase">
                   {group.title}
                 </p>
               ) : null}
@@ -158,21 +194,23 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <li key={item.href}>
                       <Link
                         href={item.href}
+                        title={item.label}
+                        aria-label={count > 0 ? `${item.label}, ${count} hồ sơ chờ duyệt` : item.label}
                         aria-current={active ? "page" : undefined}
                         onClick={() => setMenuOpen(false)}
                         className={cn(
-                          "rs-nav-link flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+                          "rs-nav-link relative flex min-h-9 items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
                           active
                             ? "bg-brand-50 text-brand-800"
                             : "text-muted hover:bg-gray-50 hover:text-ink",
                         )}
                       >
                         <item.icon className="size-[18px] shrink-0" aria-hidden />
-                        <span className="flex-1">{item.label}</span>
+                        <span className="rs-sidebar-label flex-1">{item.label}</span>
                         {count > 0 ? (
                           <span
-                            className={cn("rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums", active ? "bg-brand-700 text-white" : "bg-gray-100 text-muted")}
-                            aria-label={`${count} hồ sơ chờ duyệt`}
+                            className={cn("rs-sidebar-count rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums", active ? "bg-brand-700 text-white" : "bg-gray-100 text-muted")}
+                            aria-hidden
                           >
                             {count}
                           </span>
@@ -186,10 +224,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-line p-3">
-          <div className="flex items-center gap-3 px-2 py-2">
+        <div className="shrink-0 border-t border-line p-2">
+          <div className="rs-sidebar-account flex items-center gap-2 px-2 py-1" title={admin?.email ?? undefined}>
             <Avatar name={admin?.fullName ?? "Quản trị"} />
-            <div className="min-w-0 flex-1 leading-tight">
+            <div className="rs-sidebar-label min-w-0 flex-1 leading-tight">
               <p className="truncate text-sm font-medium">{admin?.fullName ?? "Quản trị viên"}</p>
               <p className="truncate text-xs text-muted">{admin?.email ?? ""}</p>
             </div>
@@ -197,28 +235,46 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={logout}
-            className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-gray-100 hover:text-ink"
+            aria-label="Đăng xuất"
+            title="Đăng xuất"
+            className="rs-sidebar-logout mt-1 flex min-h-9 w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-gray-100 hover:text-ink"
           >
             <LogOut className="size-[18px]" aria-hidden />
-            Đăng xuất
+            <span className="rs-sidebar-label">Đăng xuất</span>
           </button>
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-20 flex min-h-14 items-center gap-3 border-b border-line bg-white/95 px-4 backdrop-blur sm:px-6">
         <button
+          ref={menuTrigger}
           type="button"
           aria-label="Mở menu"
           aria-expanded={menuOpen}
+          aria-controls="admin-navigation"
           className="rounded-lg p-3 text-ink hover:bg-brand-50 lg:hidden"
-          onClick={() => setMenuOpen(true)}
+          onClick={() => {
+            setMenuOpen(true);
+            requestAnimationFrame(() => menuClose.current?.focus());
+          }}
         >
           <Menu className="size-5" />
+        </button>
+        <button
+          type="button"
+          aria-label={compact ? "Mở rộng menu" : "Thu gọn menu"}
+          title={compact ? "Mở rộng menu" : "Thu gọn menu"}
+          aria-expanded={!compact}
+          aria-controls="admin-navigation"
+          className="hidden size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-50 hover:text-ink lg:grid"
+          onClick={() => setCompact((value) => !value)}
+        >
+          <ToggleIcon className="size-5" aria-hidden />
         </button>
         <div className="min-w-0 flex-1 text-sm"><span className="hidden text-muted sm:inline">RouteShare <span className="mx-2 text-subtle">/</span></span><span className="font-medium">{currentSection?.label ?? "Chi tiết"}</span></div>
       </header>
 
-      <main id="admin-content" tabIndex={-1} className="mx-auto w-full max-w-7xl px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8">
+      <main id="admin-content" tabIndex={-1} className="mx-auto w-full max-w-[96rem] px-4 py-5 outline-none sm:px-6">
         <div key={pathname} className="rs-page-enter">{children}</div>
       </main>
     </div>

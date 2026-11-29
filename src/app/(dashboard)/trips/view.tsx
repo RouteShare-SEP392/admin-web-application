@@ -41,7 +41,7 @@ export function TripsView({ history = false }: { history?: boolean }) {
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search.trim());
 
-  const { data, previousData, loading, error, refetch } = useQuery(TRIPS, {
+  const { data, loading, error, refetch } = useQuery(TRIPS, {
     variables: {
       input: {
         page,
@@ -51,7 +51,8 @@ export function TripsView({ history = false }: { history?: boolean }) {
       },
     },
   });
-  const result = (data ?? previousData)?.adminTrips;
+  const result = error ? undefined : data?.adminTrips;
+  const waitingForSearch = search.trim() !== debouncedSearch;
 
   return (
     <>
@@ -73,7 +74,7 @@ export function TripsView({ history = false }: { history?: boolean }) {
 
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
-          <div className="relative min-w-56 flex-1">
+          <div className="relative min-w-0 basis-full sm:basis-56 sm:flex-1">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
               aria-hidden
@@ -107,7 +108,7 @@ export function TripsView({ history = false }: { history?: boolean }) {
           </Select> : null}
         </div>
 
-        {!result && loading ? (
+        {waitingForSearch || (!result && loading) ? (
           <TableSkeleton />
         ) : !result ? (
           <ErrorState error={error} onRetry={() => refetch()} />
@@ -123,7 +124,7 @@ export function TripsView({ history = false }: { history?: boolean }) {
               return <article key={trip.id} className="rs-trip-card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-5 py-3"><StatusBadge meta={TRIP_STATUS[trip.status]} /><span className="inline-flex items-center gap-1.5 text-xs text-muted"><Users className="size-3.5" aria-hidden />{trip.totalSeatsOffered} ghế đã đăng</span></div>
                 <div className="flex flex-1 flex-col p-5"><Link href={`/trips/${trip.id}`} className="block font-medium transition-colors hover:text-brand-700"><TripRoute stops={trip.stops} /></Link>
-                  <div className="mt-5 flex flex-wrap items-center gap-2 rounded-lg bg-gray-50 px-3 py-2.5"><CalendarClock className="size-4 shrink-0 text-muted" aria-hidden /><span className="text-sm font-medium tabular-nums">{formatDateTime(trip.departureTime)}</span>{variance.tone !== "neutral" || variance.isOverdue ? <Badge tone={variance.tone} className="text-[11px]" >{variance.shortLabel}</Badge> : null}</div>
+                  <div className="mt-5 flex flex-wrap items-center gap-2 rounded-lg bg-gray-50 px-3 py-2.5"><CalendarClock className="size-4 shrink-0 text-muted" aria-hidden /><span className="text-sm font-medium tabular-nums">{formatDateTime(trip.departureTime)}</span>{variance.tone !== "neutral" ? <Badge tone={variance.tone} className="text-[11px]" >{variance.shortLabel}</Badge> : null}</div>
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3">{trip.driver ? <PersonCell person={trip.driver} href={`/users/${trip.driver.id}`} /> : <span className="text-sm text-muted">Chưa có thông tin tài xế</span>}<div className="ml-auto text-right"><p className="text-[11px] text-muted">Mức chia sẻ / km</p><p className="mt-1 text-sm font-semibold tabular-nums">{trip.pricing ? formatCurrency(trip.pricing.baseCostPerKm) : "—"}</p></div></div>
                 </div>
                 <Link href={`/trips/${trip.id}`} className="flex items-center justify-between border-t border-line/70 px-5 py-3 text-sm font-medium text-brand-700 transition-colors hover:bg-brand-50">Xem hành trình<ArrowUpRight className="size-4" aria-hidden /></Link>
@@ -136,7 +137,7 @@ export function TripsView({ history = false }: { history?: boolean }) {
                 <article className="min-w-0 rounded-xl border border-line bg-white p-5">
                   <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(180px,1fr)]"><Link href={`/trips/${trip.id}`} className="min-w-0 font-medium hover:text-brand-700"><TripRoute stops={trip.stops} /></Link><div className="min-w-0 xl:justify-self-end">{trip.driver ? <PersonCell person={trip.driver} href={`/users/${trip.driver.id}`} /> : <p className="text-sm text-muted">Chưa có thông tin tài xế</p>}</div></div>
                   <dl className="mt-5 grid gap-4 border-t border-line pt-4 text-sm sm:grid-cols-3">
-                    <div><dt className="text-xs text-muted">Khởi hành thực tế</dt><dd className="mt-1 tabular-nums">{trip.actualStartedAt ? formatDateTime(trip.actualStartedAt) : "Chưa ghi nhận"}{variance.tone !== "neutral" || variance.isOverdue ? <span className="mt-2 block" title={variance.label}><Badge tone={variance.tone} className="text-[11px]">{variance.shortLabel}</Badge></span> : null}</dd></div>
+                    <div><dt className="text-xs text-muted">Khởi hành thực tế</dt><dd className="mt-1 tabular-nums">{trip.actualStartedAt ? formatDateTime(trip.actualStartedAt) : "Chưa ghi nhận"}{variance.tone !== "neutral" ? <span className="mt-2 block" title={variance.label}><Badge tone={variance.tone} className="text-[11px]">{variance.shortLabel}</Badge></span> : null}</dd></div>
                     <div><dt className="text-xs text-muted">Ghế đã đăng</dt><dd className="mt-1 tabular-nums">{trip.totalSeatsOffered}</dd></div>
                     <div><dt className="text-xs text-muted">Mức chia sẻ / km</dt><dd className="mt-1 tabular-nums">{trip.pricing ? formatCurrency(trip.pricing.baseCostPerKm) : "—"}</dd></div>
                   </dl>

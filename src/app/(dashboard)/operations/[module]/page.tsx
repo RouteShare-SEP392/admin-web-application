@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { TableSkeleton } from "@/components/ui/misc";
 import { AdminModuleDesign } from "@/components/admin-module-design";
@@ -16,6 +16,7 @@ export default function Page({ params }: PageProps) {
 
 async function ModuleContent({ params }: PageProps) {
   const { module: slug } = await params;
+  if (slug === "support") redirect("/support-cases");
   const definition = ADMIN_MODULES.find((item) => item.slug === slug);
   if (!definition) notFound();
   return <AdminModuleDesign key={definition.slug} module={definition} />;
