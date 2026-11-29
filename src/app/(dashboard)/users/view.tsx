@@ -34,7 +34,7 @@ export function UsersView() {
   const [previewId, setPreviewId] = useState<string | null>(null);
   const debouncedSearch = useDebouncedValue(search.trim());
 
-  const { data, previousData, loading, error, refetch } = useQuery(USERS, {
+  const { data, loading, error, refetch } = useQuery(USERS, {
     variables: {
       input: {
         page,
@@ -45,8 +45,8 @@ export function UsersView() {
       },
     },
   });
-  // Giữ trang cũ trên màn hình trong lúc tải trang mới để bảng không nhấp nháy.
-  const result = (data ?? previousData)?.adminUsers;
+  const result = error ? undefined : data?.adminUsers;
+  const waitingForSearch = search.trim() !== debouncedSearch;
 
   return (
     <>
@@ -58,7 +58,7 @@ export function UsersView() {
 
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
-          <div className="relative min-w-56 flex-1">
+          <div className="relative min-w-0 basis-full sm:basis-56 sm:flex-1">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
               aria-hidden
@@ -102,7 +102,7 @@ export function UsersView() {
           </Select>
         </div>
 
-        {!result && loading ? (
+        {waitingForSearch || (!result && loading) ? (
           <TableSkeleton />
         ) : !result ? (
           <ErrorState error={error} onRetry={() => refetch()} />
