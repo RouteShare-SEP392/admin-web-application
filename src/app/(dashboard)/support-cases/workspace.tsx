@@ -54,6 +54,7 @@ const DETAIL = gql`
       reporterName
       prompt
       answer
+      photoUrls
       callbackPhone
       handlingIssueKey
       subject {
@@ -178,6 +179,7 @@ type Detail = Row & {
   reporterId: string;
   prompt: string;
   answer: string;
+  photoUrls?: string[];
   callbackPhone?: string;
   handlingIssueKey: string;
   reporterName?: string;
@@ -260,7 +262,7 @@ function CaseDetail({
     adminSupportCase: Detail;
   }>(DETAIL, {
     variables: { id },
-    fetchPolicy: "network-only",
+    fetchPolicy: "no-cache",
   });
   const [claim, claimState] = useMutation(CLAIM);
   const [publish, publishState] = useMutation(PUBLISH);
@@ -329,6 +331,21 @@ function CaseDetail({
               "Chưa có"}
           </dd>
         </div>
+        {row.photoUrls?.length ? (
+          <>
+            <dt className="font-medium">Ảnh sự cố</dt>
+            <dd className="flex flex-wrap gap-2">
+              {row.photoUrls.map((url, index) => (
+                <a key={index} href={url} target="_blank" rel="noreferrer"
+                  aria-label={`Mở ảnh sự cố ${index + 1}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt={`Ảnh sự cố ${index + 1}`}
+                    className="size-16 rounded-md object-cover" referrerPolicy="no-referrer" />
+                </a>
+              ))}
+            </dd>
+          </>
+        ) : null}
         {row.callbackPhone ? (
           <div>
             <dt className="font-semibold">Điện thoại đã xác thực</dt>
