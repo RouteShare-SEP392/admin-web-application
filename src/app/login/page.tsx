@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { ShieldCheck } from "lucide-react";
 import { LoginForm } from "./login-form";
 
@@ -13,9 +14,12 @@ export default function LoginPage() {
           className="absolute -right-24 -bottom-24 -z-10 size-80 rounded-full border-[48px] border-brand-700/60"
         />
         <div className="flex items-center gap-3">
-          <img
+          <Image
             src="/routeshare-logo.png"
             alt="RouteShare"
+            width={40}
+            height={40}
+            unoptimized
             className="size-10 shrink-0 rounded-xl object-contain"
           />
           <span className="text-lg font-semibold">RouteShare</span>
@@ -41,9 +45,12 @@ export default function LoginPage() {
       <main className="flex items-center justify-center bg-canvas px-4 py-10">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <img
+            <Image
               src="/routeshare-logo.png"
               alt="RouteShare"
+              width={40}
+              height={40}
+              unoptimized
               className="size-10 shrink-0 rounded-xl object-contain"
             />
             <span className="text-lg font-semibold">RouteShare</span>
