@@ -26,3 +26,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Recurring template change history is read-only and cursor-paginated through `adminRecurringTemplateChanges`; show persisted before/after revisions without inferring fault.
 
 - Post-trip support follows existing mobile and admin UI patterns. Keep mobile intake compact and accessible, and give admins a filterable queue and case details with the evidence and handling history needed to resolve reports.
+- Show private report photos only through signed case-detail URLs issued to the assigned administrator.
