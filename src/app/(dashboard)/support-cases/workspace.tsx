@@ -3,6 +3,7 @@
 import { gql } from "@apollo/client";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useState } from "react";
+import Link from "next/link";
 import { ME } from "@/lib/graphql";
 import { ConversationReports } from "./conversation-reports";
 import { CATALOG, CatalogEditor, type Catalog } from "./catalog";
@@ -52,6 +53,8 @@ const DETAIL = gql`
       tripId
       reporterId
       reporterName
+      subjectTripId
+      bookingStatus
       prompt
       answer
       photoUrls
@@ -176,6 +179,8 @@ type Row = {
   };
 };
 type Detail = Row & {
+  subjectTripId?: string | null;
+  bookingStatus?: string | null;
   reporterId: string;
   prompt: string;
   answer: string;
@@ -211,6 +216,23 @@ type Evidence = {
   body?: string;
   createdAt: string;
 };
+const bookingStates: Record<string, string> = {
+  PENDING: "Chờ duyệt",
+  CONFIRMED: "Đã xác nhận",
+  COMPLETED: "Hoàn thành",
+  CANCELLED: "Đã hủy",
+  EXPIRED: "Hết hạn",
+  REJECTED: "Bị từ chối",
+};
+
+function evidenceSender(message: Evidence, row: Detail) {
+  if (!message.senderId) return "Hệ thống";
+  if (!row.bookingId) return "Người tham gia";
+  const reporterIsDriver = row.subject.role === "DRIVER";
+  const isReporter = message.senderId === row.reporterId;
+  const role = isReporter === reporterIsDriver ? "Tài xế" : "Hành khách";
+  return isReporter ? `${role} · Người báo cáo` : role;
+}
 const states = {
   QUEUED: "Đã tiếp nhận",
   ASSIGNED: "Đang xử lý",
@@ -321,7 +343,10 @@ function CaseDetail({
           <dt className="font-semibold">
             {row.bookingId ? "Lượt đặt" : "Chuyến đi"}
           </dt>
-          <dd>{row.bookingId || row.tripId}</dd>
+          <dd className="break-all text-muted">{row.bookingId || row.tripId}</dd>
+          {row.bookingStatus ? (
+            <dd>{bookingStates[row.bookingStatus] ?? "Trạng thái khác"}</dd>
+          ) : null}
         </div>
         <div>
           <dt className="font-semibold">Người xử lý</dt>
@@ -355,6 +380,14 @@ function CaseDetail({
       </dl>
       <section className="space-y-2 border-t border-line pt-4">
         <h3 className="font-semibold">Thông tin chuyến</h3>
+        {row.subjectTripId ? (
+          <Link
+            href={`/trips/${encodeURIComponent(row.subjectTripId)}`}
+            className="inline-flex font-medium text-brand-700 underline underline-offset-4"
+          >
+            Mở chi tiết chuyến đi
+          </Link>
+        ) : null}
         <p>
           {date(row.subject.departure)}
           {row.subject.pickup && row.subject.dropoff
@@ -395,9 +428,10 @@ function CaseDetail({
                 key={message.id}
                 className="mt-2 whitespace-pre-wrap break-words"
               >
-                <p>
-                  {date(message.createdAt)} · {message.body || "Mốc hội thoại"}
+                <p className="text-sm">
+                  <strong>{evidenceSender(message, row)}</strong> · {date(message.createdAt)}
                 </p>
+                <p>{message.body || "Mốc hội thoại"}</p>
                 {message.senderId &&
                 row.status === "ASSIGNED" &&
                 row.assignedAdminId === userId ? (
@@ -434,12 +468,15 @@ function CaseDetail({
               Tin nhắn đã lưu ({row.savedEvidence.length})
             </summary>
             {row.savedEvidence.map((message) => (
-              <p
+              <div
                 key={message.id}
                 className="mt-2 whitespace-pre-wrap break-words"
               >
-                {date(message.createdAt)} · {message.body}
-              </p>
+                <p className="text-sm">
+                  <strong>{evidenceSender(message, row)}</strong> · {date(message.createdAt)}
+                </p>
+                <p>{message.body || "Mốc hội thoại"}</p>
+              </div>
             ))}
           </details>
         ) : null}
@@ -634,6 +671,7 @@ function CaseDetail({
                 value={response}
                 onChange={(e) => setResponse(e.target.value)}
                 rows={4}
+                placeholder="Nêu việc đã xử lý, kết quả và bước tiếp theo nếu có."
                 className={`mt-1 block w-full font-normal ${field}`}
               />
             </label>
