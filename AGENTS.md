@@ -17,7 +17,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Admin scope covers mobile operations; consult docs/admin-coverage.md and src/lib/admin-modules.ts for audited coverage and gaps. Do not equate a navigation entry or design-only screen with a working backend integration. Historical journey evidence is read-only; do not expose BOARD codes, tracking access, secrets or manual financial success overrides.
 
-- Payment/withdrawal policy is in ../Backend/ROUTESHARE_MASTER_CONTEXT.md section 5.4. Drivers register bank details and request withdrawal; ADMIN review is required before backend payOS/Bao Kim dispatch. Approval is not payment success. Keep design previews explicitly separate from real actions; never simulate a provider-confirmed transfer or expose payout credentials to this app.
+- Admin financial operations are read-only. Use persisted finalized fares, receipt confirmations and platform fees. Driver withdrawals, payout execution and provider integration are deferred.
+- Admin verification queues use server pagination and count-only navigation badges. Load private documents on selection. Persist verification decisions and related state atomically, and reject stale decisions. Record effective system setting changes in the same transaction as the update.
 
 - Consult ../ROUTESHARE_MASTER_CONTEXT.md for recurring publication and trip-change policy. Driver/passenger flows are native mobile; this app provides ADMIN-only post-action oversight and typed policy configuration.
 - Recurring and change audit panels use real backend APIs, cursor pagination and read-only evidence. Keep mocked proposed admin actions separate. Provider acceptance is not device delivery or reading; edits/cancellations do not automatically establish fault.

@@ -18,12 +18,24 @@ export const SETTINGS_CATALOG = {
   activeProximityMeters: { label: "Khoảng cách xác nhận đến điểm", unit: "m", group: "Vị trí chuyến đang chạy", min: 50, max: 500, effect: "Kiểm tra đến điểm, lên/xuống xe và hoàn thành; không tự xác nhận lên xe." },
   activeOffRouteMeters: { label: "Ngưỡng lệch tuyến", unit: "m", group: "Vị trí chuyến đang chạy", min: 50, max: 500, effect: "Đánh giá độ tin cậy tiến độ/ETA; không kết luận vi phạm từ GPS." },
   activePassedPickupMeters: { label: "Ngưỡng qua điểm đón", unit: "m", group: "Vị trí chuyến đang chạy", min: 50, max: 500, effect: "Backend kiểm tra tiến độ và chất lượng GPS trước khi xử lý yêu cầu." },
-} satisfies Record<string, { label: string; unit: string; group: string; min: number; max?: number; step?: string; effect: string }>;
+  repeatPassengerDiscountMaxPercent: { label: "Giảm tối đa cho khách quen", unit: "%", group: "Giá và phí", min: 5, max: 100, effect: "Giới hạn mức giảm tài xế có thể đặt cho khách quen." },
+  tripEditCutoffMinutes: { label: "Ngừng cho sửa trước giờ khởi hành", unit: "phút", group: "Tìm kiếm và lịch trình", min: 0, max: 2147483647, effect: "Chặn sửa sát giờ theo cả giờ đã đăng và giờ mới. Hủy chuyến là thao tác riêng." },
+  recurringPassengerPriorityMinutes: { label: "Thời gian ưu tiên hành khách", unit: "phút", group: "Chuyến định kỳ", min: 1, max: 2147483647, effect: "Thời hạn ưu tiên khi chuyến định kỳ được đăng." },
+  recurringDriverCheckLocalTime: { label: "Giờ kiểm tra lịch hằng ngày", unit: "", group: "Chuyến định kỳ", effect: "Giờ Việt Nam, theo định dạng 24 giờ." },
+  recurringDriverReminderLeadMinutes: { label: "Thời gian báo trước cho tài xế", unit: "phút", group: "Chuyến định kỳ", min: 1, max: 10080, effect: "Ngưỡng nhắc tài xế khi lịch đã đăng sắp hết." },
+  recurringDriverReminderExpiryMinutes: { label: "Thời hạn lời nhắc tài xế", unit: "phút", group: "Chuyến định kỳ", min: 1, max: 10080, effect: "Thời gian lời nhắc còn hiệu lực." },
+  bookingChatSendGraceMinutes: { label: "Thời gian được gửi thêm tin", unit: "phút", group: "Tin nhắn đặt chỗ", min: 0, max: 2147483647, effect: "Khoảng thời gian còn được nhắn sau khi cuộc trò chuyện kết thúc theo nghiệp vụ đặt chỗ." },
+  chatMessageRetentionDays: { label: "Thời gian lưu tin nhắn", unit: "ngày", group: "Tin nhắn đặt chỗ", min: 1, max: 10000, effect: "Dùng để xác định tin nhắn đủ điều kiện dọn dẹp theo chính sách lưu trữ." },
+} satisfies Record<string, { label: string; unit: string; group: string; min?: number; max?: number; step?: string; effect: string }>;
 export type SettingKey = keyof typeof SETTINGS_CATALOG;
-export type SettingsValues = Record<SettingKey, number>;
+export type SettingsValues = Record<Exclude<SettingKey, "recurringDriverCheckLocalTime">, number> & { recurringDriverCheckLocalTime: string };
 export const SETTING_KEYS = Object.keys(SETTINGS_CATALOG) as SettingKey[];
 export function validateSettings(values: SettingsValues): string | null {
   for (const key of SETTING_KEYS) {
+    if (key === "recurringDriverCheckLocalTime") {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(values[key])) return "Nhập giờ kiểm tra lịch theo định dạng HH:mm.";
+      continue;
+    }
     const rule: { min: number; max?: number; step?: string } = SETTINGS_CATALOG[key];
     const value = values[key];
     if (!Number.isFinite(value) || value < rule.min || (rule.max !== undefined && value > rule.max) || (!rule.step && !Number.isInteger(value))) return `${SETTINGS_CATALOG[key].label}: giá trị ngoài giới hạn cho phép.`;

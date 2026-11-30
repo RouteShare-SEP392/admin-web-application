@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { MessageSquare, Star } from "lucide-react";
 import { Avatar } from "./ui/misc";
 import { formatDateTime } from "@/lib/utils";
@@ -38,7 +39,7 @@ export function ReviewFeedback({ rows }: { rows: OperationalRow[] }) {
         <header className="flex items-center gap-3"><Avatar name={review.subject} /><div className="min-w-0"><h3 className="break-words text-sm font-semibold">{review.subject}</h3><p className="mt-1 text-xs text-muted">{review.status === "AS_DRIVER" ? "Nhận xét về tài xế" : review.status === "AS_PASSENGER" ? "Nhận xét về hành khách" : review.status}</p></div></header>
         <div className="mt-5 flex items-center gap-3">{review.rating !== null ? <><Stars rating={review.rating} /><span className="text-sm font-semibold tabular-nums">{review.rating}<span className="font-normal text-muted"> / 5</span></span></> : <span className="text-xs text-muted">Chưa có điểm hợp lệ</span>}</div>
         {review.comment ? <p className="mt-4 flex-1 whitespace-pre-wrap break-words text-sm leading-7">{review.comment}</p> : <div className="mt-4 flex flex-1 items-start gap-2 text-sm text-muted"><MessageSquare className="mt-0.5 size-4 shrink-0 text-gray-300" aria-hidden /><p>Chỉ chấm sao, không kèm nhận xét.</p></div>}
-        <footer className="mt-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line/70 pt-3 text-[11px] text-muted"><span className="break-all font-mono" title="Mã đặt chỗ">{review.reference}</span><time dateTime={review.createdAt}>{formatDateTime(review.createdAt)}</time></footer>
+        <footer className="mt-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line/70 pt-3 text-[11px] text-muted">{review.tripId ? <Link href={`/trips/${review.tripId}`} className="break-all font-mono text-brand-700 hover:underline" title="Xem chuyến của đặt chỗ">{review.reference}</Link> : <span className="break-all font-mono" title="Mã đặt chỗ">{review.reference}</span>}<time dateTime={review.createdAt}>{formatDateTime(review.createdAt)}</time></footer>
       </article>)}</div>
     </section>
   </div>;

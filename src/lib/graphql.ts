@@ -39,25 +39,60 @@ export const ME: TypedDocumentNode<{ me: Pick<User, "id" | "fullName" | "email">
   }
 `;
 
+interface VerificationQueueInput {
+  page: number;
+  pageSize: number;
+  search?: string;
+}
+
+interface VerificationPage<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+interface VerificationRow {
+  id: string;
+  ownerName: string;
+  createdAt: string;
+}
+
 export const PENDING_COUNTS: TypedDocumentNode<{
-  adminPendingDriverVerifications: { id: string }[];
-  adminPendingVehicleVerifications: { id: string }[];
+  adminVerificationCounts: { drivers: number; vehicles: number };
 }> = gql`
   query PendingCounts {
-    adminPendingDriverVerifications {
-      id
-    }
-    adminPendingVehicleVerifications {
-      id
+    adminVerificationCounts { drivers vehicles }
+  }
+`;
+
+export const DRIVER_VERIFICATION_QUEUE: TypedDocumentNode<
+  { adminDriverVerificationQueue: VerificationPage<VerificationRow & { type: DriverVerification["type"] }> },
+  { input: VerificationQueueInput & { type?: DriverVerification["type"] } }
+> = gql`
+  query DriverVerificationQueue($input: AdminDriverVerificationInput!) {
+    adminDriverVerificationQueue(input: $input) {
+      total page pageSize items { id ownerName createdAt type }
     }
   }
 `;
 
-export const PENDING_DRIVER_VERIFICATIONS: TypedDocumentNode<{
-  adminPendingDriverVerifications: DriverVerification[];
-}> = gql`
-  query PendingDriverVerifications {
-    adminPendingDriverVerifications {
+export const VEHICLE_VERIFICATION_QUEUE: TypedDocumentNode<
+  { adminVehicleVerificationQueue: VerificationPage<VerificationRow & { plateNumber: string; make: string; model: string }> },
+  { input: VerificationQueueInput }
+> = gql`
+  query VehicleVerificationQueue($input: AdminPageInput!) {
+    adminVehicleVerificationQueue(input: $input) {
+      total page pageSize items { id ownerName createdAt plateNumber make model }
+    }
+  }
+`;
+
+export const DRIVER_VERIFICATION_DETAIL: TypedDocumentNode<{
+  adminDriverVerification: DriverVerification;
+}, { id: string }> = gql`
+  query DriverVerificationDetail($id: ID!) {
+    adminDriverVerification(id: $id) {
       id
       type
       licenseClass
@@ -96,11 +131,11 @@ export const REVIEW_DRIVER_VERIFICATION: TypedDocumentNode<
   }
 `;
 
-export const PENDING_VEHICLE_VERIFICATIONS: TypedDocumentNode<{
-  adminPendingVehicleVerifications: VehicleVerification[];
-}> = gql`
-  query PendingVehicleVerifications {
-    adminPendingVehicleVerifications {
+export const VEHICLE_VERIFICATION_DETAIL: TypedDocumentNode<{
+  adminVehicleVerification: VehicleVerification;
+}, { id: string }> = gql`
+  query VehicleVerificationDetail($id: ID!) {
+    adminVehicleVerification(id: $id) {
       id
       documentType
       documentNumber
