@@ -64,7 +64,7 @@ Trip detail now shows offered seats, not a global remaining-seat claim; changes 
 | Withdrawal/payout | Explicit local preview | No provider dispatch | Owner bank snapshots, payable reservation, admin approve/reject, durable reference, funding/unknown-result reconciliation |
 | Reviews | Generic read | No moderation write | Booking/role evidence; removal/moderation needs explicit policy; never edit customer's star/comment |
 | Notifications | Inbox title/read metadata | No admin broadcast/replay | Outbox attempts, redacted failure evidence, authorized retry policy; provider accepted != read/delivered |
-| Violations | Proposed/mock contract | Forgiveness demo only | Real list/evidence/appeal decision, suspension recalculation and audit; no delete-history shortcut |
+| Violations | Role-specific conduct ledger and Admin deduction/reversal APIs | Record reasoned decisions against an identified trip participant; retain the original decision and append a reversal. Legacy violations remain read-only. | A dedicated appeal queue and automatic linkage between support cases and conduct decisions are not implemented. |
 | Support | Design only | None | Ticket lifecycle, assignment, replies/evidence/privacy policy; mobile does not yet supply a ticket module |
 | Settings | Actual Backend typed subset | Existing typed update API | Audit evidence and compatibility for recurring/newer fields; no arbitrary key CRUD |
 | Admin audit | Trip-change evidence only | No general append-only journal | Actor/reason/time/before-after/correlation across sensitive actions; not editable CRUD |

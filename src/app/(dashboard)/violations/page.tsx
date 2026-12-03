@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ViolationsView } from "./view";
 
-export const metadata: Metadata = { title: "Vi phạm tài xế" };
+export const metadata: Metadata = { title: "Phản ánh và điểm tuân thủ" };
 
 export default function ViolationsPage() {
-  return <ViolationsView />;
+  return <Suspense fallback={<p role="status">Đang tải trang vi phạm…</p>}><ViolationsView /></Suspense>;
 }

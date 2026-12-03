@@ -219,6 +219,9 @@ export function TripDetailView() {
         </div>
       </div>
 
+      <Link className="inline-block text-sm font-medium text-brand-700 underline" href={`/violations?tripId=${encodeURIComponent(id)}`}>
+        Xử lý vi phạm theo chuyến
+      </Link>
       <TripMilestoneAudit trip={trip} />
       <TripChangeAudit tripId={id} />
     </>

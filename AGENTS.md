@@ -11,6 +11,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## RouteShare trip operations
 
 - Keep driver fee balances separate from passenger payments and payouts. Confirm top-ups only against actual bank receipts; use audited ledger entries for adjustments and make publication mode explicit.
+- Group conduct codes under shared topics and show the role-specific monthly balance separately from all-time decisions in the user profile.
 - Use the existing system setting to manage the percentage for newly published trips; do not add a second rate to wallet policy.
 
 - Trip-detail maps use Goong with the public Map tiles key and persisted route geometry only. Never expose the server Places/Direction key, reroute missing historical geometry, or add admin live GPS access implicitly. Consult docs/workflow-audit.md for current workflow gaps; mock decisions must never masquerade as writes to live entities.
@@ -27,3 +28,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Post-trip support follows existing mobile and admin UI patterns. Keep mobile intake compact and accessible, and give admins a filterable queue and case details with the evidence and handling history needed to resolve reports.
 - Show private report photos only through signed case-detail URLs issued to the assigned administrator.
+- Require explicit target, rule and reason confirmation before recording a linked case deduction; publishing a support response does not deduct points.
