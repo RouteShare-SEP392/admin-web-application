@@ -3,6 +3,7 @@
 import { gql } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
 import { useState } from 'react';
+import { DriverFeesView } from './view';
 
 const OVERVIEW = gql`query WalletFinanceOverview($days: Int!, $weekly: Boolean!) {
   adminWalletFinanceOverview(days: $days, weekly: $weekly) {
@@ -37,7 +38,7 @@ function money(value: string) {
 const cell = 'px-4 py-3 whitespace-nowrap';
 
 export function WalletFinanceView() {
-  const [tab, setTab] = useState<'overview' | 'transactions'>('overview');
+  const [tab, setTab] = useState<'overview' | 'transactions' | 'reports'>('overview');
   const [weekly, setWeekly] = useState(false);
   const [page, setPage] = useState(1);
   const [kind, setKind] = useState('ALL');
@@ -58,7 +59,9 @@ export function WalletFinanceView() {
       <div className="flex gap-2" aria-label="Mục tài chính">
         <button className="rounded border px-4 py-2 aria-pressed:bg-muted" aria-pressed={tab === 'overview'} onClick={() => setTab('overview')}>Tổng quan</button>
         <button className="rounded border px-4 py-2 aria-pressed:bg-muted" aria-pressed={tab === 'transactions'} onClick={() => setTab('transactions')}>Giao dịch ví</button>
+        <button className="rounded border px-4 py-2 aria-pressed:bg-muted" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}>Thu chi & Ví phí cũ</button>
       </div>
+      {tab === 'reports' ? <DriverFeesView /> : <>
       {tab === 'overview' ? (
         <select aria-label="Chu kỳ báo cáo" className="rounded border px-3 py-2" value={weekly ? 'week' : 'day'} onChange={(event) => setWeekly(event.target.value === 'week')}>
           <option value="day">14 ngày gần nhất · Theo ngày</option>
@@ -127,6 +130,7 @@ export function WalletFinanceView() {
           }).map(([label, value]) => value != null && <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt><dd>{value}</dd></div>)}
         </dl>
       </aside>}
+      </>}
     </section>
   );
 }
