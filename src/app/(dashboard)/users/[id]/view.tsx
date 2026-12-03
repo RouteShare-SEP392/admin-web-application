@@ -4,6 +4,7 @@ import { useQuery } from "@apollo/client/react";
 import { ArrowLeft, Lock, LockOpen, Mail, Phone, Star, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { AccountConductHistory } from "@/components/account-conduct-history";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -83,6 +84,8 @@ export function UserDetailView() {
         </div>
         <div className="relative mt-6 flex flex-wrap gap-x-6 gap-y-3 border-t border-line pt-4 text-sm text-muted"><span className="inline-flex items-center gap-2"><Mail className="size-4" aria-hidden />{user.email ?? "Chưa có email"}</span><span className="inline-flex items-center gap-2"><Phone className="size-4" aria-hidden />{user.phone ?? "Chưa có số điện thoại"}</span><span className="inline-flex items-center gap-2"><UserRound className="size-4" aria-hidden />{USER_ROLE[user.role]}</span></div>
       </section>
+
+      {user.role !== "ADMIN" ? <AccountConductHistory key={id} userId={id} hasDriverProfile={Boolean(profile)} /> : null}
 
       <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4"><div className="bg-white px-5 py-4"><p className="text-xs text-muted">Chuyến đã đi</p><p className="mt-2 text-2xl font-semibold tabular-nums">{user.totalRidesAsPassenger}</p></div><div className="bg-white px-5 py-4"><p className="text-xs text-muted">Đánh giá hành khách</p><div className="mt-2"><Rating value={user.ratingAsPassenger} /></div></div><div className="bg-white px-5 py-4"><p className="text-xs text-muted">Chuyến đã chở</p><p className="mt-2 text-2xl font-semibold tabular-nums">{user.totalRidesAsDriver}</p></div><div className="bg-white px-5 py-4"><p className="text-xs text-muted">Đánh giá tài xế</p><div className="mt-2">{profile ? <Rating value={user.ratingAsDriver} /> : "—"}</div></div></div>
 

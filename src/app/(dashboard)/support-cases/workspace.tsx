@@ -7,6 +7,8 @@ import Link from "next/link";
 import { ME } from "@/lib/graphql";
 import { ConversationReports } from "./conversation-reports";
 import { CATALOG, CatalogEditor, type Catalog } from "./catalog";
+import { CONDUCT_ROLE_LABEL, type ConductRole, type ConductRule } from "@/lib/account-conduct";
+import { ConductDecisionForm } from "./conduct-decision-form";
 
 const QUEUE = gql`
   query AdminSupportCases(
@@ -55,11 +57,20 @@ const DETAIL = gql`
       reporterName
       subjectTripId
       bookingStatus
+      bookingCode
       prompt
       answer
       photoUrls
+      photoLinksUnavailable
       callbackPhone
       handlingIssueKey
+      conductSubjectName
+      conductDecision { id code title delta reversed }
+      conductGuidance {
+        reportedRole
+        note
+        rules { code role title points guidance topicLabel }
+      }
       subject {
         departure
         pickup
@@ -170,6 +181,7 @@ type Row = {
   createdAt: string;
   assignedAdminId?: string;
   bookingId?: string;
+  bookingCode?: string | null;
   tripId?: string;
   subject: {
     departure: string;
@@ -185,8 +197,12 @@ type Detail = Row & {
   prompt: string;
   answer: string;
   photoUrls?: string[];
+  photoLinksUnavailable?: boolean;
   callbackPhone?: string;
   handlingIssueKey: string;
+  conductSubjectName?: string | null;
+  conductDecision?: { id: string; code: string; title: string; delta: number; reversed: boolean } | null;
+  conductGuidance: { reportedRole: ConductRole | null; note: string; rules: Array<ConductRule & { topicLabel: string }> };
   reporterName?: string;
   finalizedFare?: string;
   receiptConfirmedAt?: string;
@@ -315,6 +331,8 @@ function CaseDetail({
         <button onClick={() => void refetch()}>Thử lại</button>
       </p>
     );
+  const handlingLabel = catalog?.issues.find(({ key }) => key === row.handlingIssueKey)?.label ?? row.handlingIssueKey;
+  const canReviewConduct = !!userId && row.assignedAdminId === userId;
   return (
     <article className="space-y-5 rounded-2xl border border-line bg-white p-5">
       <div className="space-y-1">
@@ -325,12 +343,48 @@ function CaseDetail({
         <p className="text-sm">{date(row.createdAt)}</p>
       </div>
       <section>
-        <h3 className="font-semibold">Nội dung báo cáo</h3>
+        <h3 className="font-semibold">Phản ánh gốc của người gửi</h3>
         <p>{row.prompt}</p>
         <p className="whitespace-pre-wrap break-words">
           {row.answer || "Người gửi chưa thêm mô tả."}
         </p>
       </section>
+      {canReviewConduct ? (
+        <section className="space-y-3 rounded-xl border border-line p-4 text-sm" aria-label="Đối chiếu quy tắc vi phạm">
+          <h3 className="font-semibold">Đối chiếu quy tắc vi phạm</h3>
+          <p>Phân loại của Admin dùng để tra quy tắc: <strong>{handlingLabel}</strong></p>
+          {row.conductGuidance.reportedRole ? (
+            <p>Vai trò của bên còn lại trong lượt đặt: <strong>{CONDUCT_ROLE_LABEL[row.conductGuidance.reportedRole]}</strong></p>
+          ) : null}
+          <p>{row.conductGuidance.note}</p>
+          {!row.conductGuidance.rules.length ? <p className="font-medium">Không có mã vi phạm được gợi ý cho hồ sơ này.</p> : null}
+          {row.conductGuidance.rules.map((rule) => (
+            <details className="rounded-lg border border-line p-3" key={rule.code}>
+              <summary className="cursor-pointer font-medium">{rule.topicLabel} · {rule.code} · {rule.title} · Mức trừ chuẩn: {rule.points} điểm</summary>
+              <p className="mt-2 text-muted">{rule.guidance}</p>
+            </details>
+          ))}
+          <p className="text-muted">Các mã chỉ để đối chiếu. Chưa đủ căn cứ thì phản hồi hỗ trợ mà không trừ điểm. Công bố kết quả hỗ trợ không ghi quyết định vi phạm.</p>
+          {row.conductDecision ? (
+            <p className="font-semibold">Quyết định đã ghi: {row.conductDecision.code} · {row.conductDecision.title} · {Math.abs(row.conductDecision.delta)} điểm đã trừ{row.conductDecision.reversed ? " · Đã đảo quyết định" : ""}</p>
+          ) : row.status === "ASSIGNED" && row.conductGuidance.reportedRole && row.conductSubjectName ? (
+            <ConductDecisionForm key={row.handlingIssueKey} caseId={row.id} name={row.conductSubjectName} role={row.conductGuidance.reportedRole}
+              suggestedCodes={row.conductGuidance.rules.map(({ code }) => code)} refresh={refetch} />
+          ) : row.status === "ASSIGNED" && !row.bookingId ? (
+            <p>Báo cáo cấp chuyến không xác định sẵn người liên quan. Xác minh và phản hồi trong hồ sơ này.</p>
+          ) : null}
+          {row.subjectTripId ? (
+            <Link
+              className="font-medium text-brand-700 underline"
+              href={`/violations?${new URLSearchParams({ tripId: row.subjectTripId, ...(row.bookingId ? { bookingId: row.bookingId } : {}) })}`}
+              target="_blank"
+              rel="noopener"
+            >
+              Mở sổ điểm của chuyến để xem xét quyết định
+            </Link>
+          ) : null}
+        </section>
+      ) : null}
       <dl className="grid gap-3 break-all text-sm sm:grid-cols-2">
         <div>
           <dt className="font-semibold">
@@ -341,9 +395,9 @@ function CaseDetail({
         </div>
         <div>
           <dt className="font-semibold">
-            {row.bookingId ? "Lượt đặt" : "Chuyến đi"}
+            {row.bookingCode ? "Mã đặt chỗ" : row.bookingId ? "Lượt đặt" : "Chuyến đi"}
           </dt>
-          <dd className="break-all text-muted">{row.bookingId || row.tripId}</dd>
+          <dd className="break-all text-muted">{row.bookingCode || row.bookingId || row.tripId}</dd>
           {row.bookingStatus ? (
             <dd>{bookingStates[row.bookingStatus] ?? "Trạng thái khác"}</dd>
           ) : null}
@@ -356,11 +410,11 @@ function CaseDetail({
               "Chưa có"}
           </dd>
         </div>
-        {row.photoUrls?.length ? (
+        {row.photoUrls?.length || row.photoLinksUnavailable ? (
           <>
             <dt className="font-medium">Ảnh sự cố</dt>
             <dd className="flex flex-wrap gap-2">
-              {row.photoUrls.map((url, index) => (
+              {row.photoUrls?.map((url, index) => (
                 <a key={index} href={url} target="_blank" rel="noreferrer"
                   aria-label={`Mở ảnh sự cố ${index + 1}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -368,6 +422,12 @@ function CaseDetail({
                     className="size-16 rounded-md object-cover" referrerPolicy="no-referrer" />
                 </a>
               ))}
+              {row.photoLinksUnavailable ? (
+                <div className="w-full text-sm">
+                  <p role="status">Chưa lấy được liên kết của một hoặc nhiều ảnh. Nội dung hồ sơ vẫn có thể xem và xử lý.</p>
+                  <button type="button" className="underline" onClick={() => void refetch()}>Tải lại ảnh</button>
+                </div>
+              ) : null}
             </dd>
           </>
         ) : null}
