@@ -15,6 +15,7 @@ import { formatCurrency } from "@/lib/utils";
 // Keep documents explicit so schema checks do not depend on evaluating UI imports.
 const fields = gql`fragment AdminSettingsFields on AppSettings {
   platformFeePercent minCostPerKm maxCostPerKm defaultSearchRadiusMeters minDepartureLeadMinutes
+  walletMinPublicationBalanceVnd walletMinWithdrawalVnd
   defaultSearchTimeWindowMinutes bestMatchRadiusMeters
   maxWaypointDistanceMeters maxStopWaitMinutes tripScheduleChangeToleranceMinutes activeUploadSeconds
   activeStationarySeconds activeViewerPollSeconds activeGpsMaxAgeSeconds activeGpsFutureSkewSeconds
