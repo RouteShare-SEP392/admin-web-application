@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/field';
 import { Card, EmptyState, ErrorState, PageHeader, TableSkeleton } from '@/components/ui/misc';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { DriverFeesView } from './view';
+import { Wallet } from 'lucide-react';
 
 const OVERVIEW = gql`query WalletFinanceOverview($days: Int!, $weekly: Boolean!) {
   adminWalletFinanceOverview(days: $days, weekly: $weekly) {
@@ -17,7 +18,7 @@ const OVERVIEW = gql`query WalletFinanceOverview($days: Int!, $weekly: Boolean!)
 }`;
 const TRANSACTIONS = gql`query WalletFinanceTransactions($page: Int!, $kind: String!) {
   adminWalletFinanceTransactions(page: $page, kind: $kind) {
-     id driverId kind amount createdAt tripId bookingId feeDue outstanding passengerPaid transactionCode
+     id driverId kind amount createdAt tripId bookingId feeDue outstanding passengerPaid transactionCode releasedVnd
   }
 }`;
 
@@ -28,13 +29,14 @@ const metrics = {
   deposits: 'Tiền nạp đã ghi có',
   withdrawals: 'Tiền rút đã chuyển',
 } as const;
-const kinds = { ALL: 'Tất cả', FEE: 'Phí nền tảng', TOPUP: 'Nạp ví', WITHDRAWAL: 'Rút ví' };
+const kinds = { ALL: 'Tất cả', FEE: 'Phí nền tảng', TOPUP: 'Nạp ví', WITHDRAWAL: 'Rút ví', BOOKING_WALLET: 'Ví RouteShare' };
 type Period = { date: string; endDate: string } & Record<keyof typeof metrics, string>;
 type Entry = {
   id: string; driverId: string; kind: keyof typeof kinds; amount: string; createdAt: string;
   transactionCode: string | null;
   tripId: string | null; bookingId: string | null; feeDue: string | null;
   outstanding: string | null; passengerPaid: string | null;
+  releasedVnd: string | null;
 };
 function money(value: string) {
   const [whole, fraction] = value.split('.');
@@ -118,7 +120,9 @@ export function WalletFinanceView() {
               <tbody>{entries.slice(0, 30).map((row) => (
                 <Tr key={row.driverId + row.id}>
                   <Td className="whitespace-nowrap">{new Date(row.createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</Td>
-                  <Td>{kinds[row.kind]}</Td><Td className="font-mono text-xs">{row.driverId}</Td>
+                  <Td>{row.kind === 'BOOKING_WALLET' ? (
+                    <span className="inline-flex items-center gap-2"><Wallet size={16} aria-hidden />Ví RouteShare</span>
+                  ) : kinds[row.kind]}</Td><Td className="font-mono text-xs">{row.driverId}</Td>
                   <Td className={amountCell}>{money(row.amount)}</Td>
                   <Td><Button variant="secondary" size="sm" onClick={() => setSelected(row)}>Xem</Button></Td>
                 </Tr>
@@ -143,7 +147,9 @@ export function WalletFinanceView() {
              'Ngày giờ ghi sổ': new Date(selected.createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }),
              'Mã chuyến': selected.tripId, 'Mã đặt chỗ': selected.bookingId,
             'Tiền khách đã trả': selected.passengerPaid && money(selected.passengerPaid),
-            'Phí phải thu': selected.feeDue && money(selected.feeDue),
+            [selected.kind === 'BOOKING_WALLET' ? 'Phí nền tảng đã thu' : 'Phí phải thu']: selected.feeDue && money(selected.feeDue),
+            'Thu nhập vào ví tài xế': selected.kind === 'BOOKING_WALLET' && money(selected.amount),
+            'Trả về ví khách': selected.releasedVnd && money(selected.releasedVnd),
             'Số tiền ghi sổ': money(selected.amount),
             'Phí còn thiếu hiện tại': selected.outstanding && money(selected.outstanding),
            }).map(([label, value]) => value != null && <div key={label}><dt className="text-sm text-muted">{label}</dt><dd>{value}</dd></div>)}
