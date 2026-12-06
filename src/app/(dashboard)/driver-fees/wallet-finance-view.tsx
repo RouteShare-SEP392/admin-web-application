@@ -3,6 +3,7 @@
 import { gql } from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
 import { useState } from 'react';
+import Link from 'next/link';
 import { DriverFeesView } from './view';
 
 const OVERVIEW = gql`query WalletFinanceOverview($days: Int!, $weekly: Boolean!) {
@@ -12,7 +13,7 @@ const OVERVIEW = gql`query WalletFinanceOverview($days: Int!, $weekly: Boolean!)
 }`;
 const TRANSACTIONS = gql`query WalletFinanceTransactions($page: Int!, $kind: String!) {
   adminWalletFinanceTransactions(page: $page, kind: $kind) {
-    id driverId kind amount createdAt tripId bookingId feeDue outstanding passengerPaid
+     id driverId kind amount createdAt tripId bookingId feeDue outstanding passengerPaid transactionCode
   }
 }`;
 
@@ -27,6 +28,7 @@ const kinds = { ALL: 'Tất cả', FEE: 'Phí nền tảng', TOPUP: 'Nạp ví',
 type Period = { date: string; endDate: string } & Record<keyof typeof metrics, string>;
 type Entry = {
   id: string; driverId: string; kind: keyof typeof kinds; amount: string; createdAt: string;
+  transactionCode: string | null;
   tripId: string | null; bookingId: string | null; feeDue: string | null;
   outstanding: string | null; passengerPaid: string | null;
 };
@@ -59,7 +61,7 @@ export function WalletFinanceView() {
       <div className="flex gap-2" aria-label="Mục tài chính">
         <button className="rounded border px-4 py-2 aria-pressed:bg-muted" aria-pressed={tab === 'overview'} onClick={() => setTab('overview')}>Tổng quan</button>
         <button className="rounded border px-4 py-2 aria-pressed:bg-muted" aria-pressed={tab === 'transactions'} onClick={() => setTab('transactions')}>Giao dịch ví</button>
-        <button className="rounded border px-4 py-2 aria-pressed:bg-muted" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}>Thu chi & Ví phí cũ</button>
+        <button className="rounded border px-4 py-2 aria-pressed:bg-muted" aria-pressed={tab === 'reports'} onClick={() => setTab('reports')}>Báo cáo tài xế</button>
       </div>
       {tab === 'reports' ? <DriverFeesView /> : <>
       {tab === 'overview' ? (
@@ -122,13 +124,20 @@ export function WalletFinanceView() {
         <div className="flex justify-between"><h2 className="font-semibold">Chi tiết giao dịch</h2><button onClick={() => setSelected(null)}>Đóng</button></div>
         <dl className="mt-4 space-y-3 break-all">
           {Object.entries({
-            'Mã giao dịch': selected.id, 'Mã chuyến': selected.tripId, 'Mã đặt chỗ': selected.bookingId,
+             'Mã giao dịch RouteShare': selected.transactionCode, 'Mã bút toán': selected.id,
+             'Ngày giờ ghi sổ': new Date(selected.createdAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }),
+             'Mã chuyến': selected.tripId, 'Mã đặt chỗ': selected.bookingId,
             'Tiền khách đã trả': selected.passengerPaid && money(selected.passengerPaid),
             'Phí phải thu': selected.feeDue && money(selected.feeDue),
             'Số tiền ghi sổ': money(selected.amount),
             'Phí còn thiếu hiện tại': selected.outstanding && money(selected.outstanding),
           }).map(([label, value]) => value != null && <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt><dd>{value}</dd></div>)}
-        </dl>
+         </dl>
+         {selected.kind !== 'FEE' && selected.transactionCode && (
+           <Link className="mt-4 inline-block underline" href={`/payouts?reference=${encodeURIComponent(selected.transactionCode)}`}>
+             Tra mã trong Giao dịch ví & Đối soát
+           </Link>
+         )}
       </aside>}
       </>}
     </section>

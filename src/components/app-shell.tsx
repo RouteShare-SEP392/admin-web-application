@@ -69,8 +69,8 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
     title: "Tài chính",
     items: [
       { href: "/operations/payments", label: "Thu tiền & đối soát", icon: CreditCard },
-      { href: "/payouts", label: "Chi trả tài xế", icon: Wallet },
-      { href: "/driver-fees", label: "Ví phí & Báo cáo tài xế", icon: Wallet },
+      { href: "/payouts", label: "Giao dịch ví & Đối soát", icon: Wallet },
+      { href: "/driver-fees", label: "Báo cáo tài xế", icon: Wallet },
     ],
   },
   {

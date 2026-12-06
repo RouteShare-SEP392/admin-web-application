@@ -53,7 +53,7 @@ export function DriverFeesView() {
   const report = q.data?.adminDriverFeeReport;
   const policy = q.data?.driverFeePolicy;
   return <div className="space-y-4">
-    <PageHeader title="Ví phí & Báo cáo tài xế" description="Đối soát tiền nạp, theo dõi số dư phí và thu chi theo kỳ Việt Nam." />
+    <PageHeader title="Báo cáo tài xế" description="Đối soát tiền nạp, theo dõi số dư phí và thu chi theo kỳ Việt Nam." />
     <Card className="space-y-2 border-brand-200 bg-brand-50 p-5">
       <h2 className="font-semibold">Tỷ lệ phí nền tảng cho chuyến đăng mới</h2>
       <p className="text-3xl font-bold">{typeof rate === 'number' && !feeRate.error ? `${new Intl.NumberFormat('vi-VN').format(rate)}%` : feeRate.loading ? 'Đang tải…' : 'Chưa tải được'}</p>
