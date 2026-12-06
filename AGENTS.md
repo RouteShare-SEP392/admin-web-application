@@ -20,6 +20,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Admin financial operations are read-only. Use persisted finalized fares, receipt confirmations and platform fees. Driver withdrawals, payout execution and provider integration are deferred.
 - In wallet reconciliation, use the shared RouteShare transaction code and label payOS references separately. Label the available balance as current and show refunds only on journal-backed evidence.
+- Vehicle review history, vehicle trips and terminal trip records are read-only. Show expiry reasons only from recorded evidence, without inferring whether someone drove outside the app.
 - Admin verification queues use server pagination and count-only navigation badges. Load private documents on selection. Persist verification decisions and related state atomically, and reject stale decisions. Record effective system setting changes in the same transaction as the update.
 
 - Consult ../ROUTESHARE_MASTER_CONTEXT.md for recurring publication and trip-change policy. Driver/passenger flows are native mobile; this app provides ADMIN-only post-action oversight and typed policy configuration.

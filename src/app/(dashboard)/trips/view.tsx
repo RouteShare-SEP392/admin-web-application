@@ -56,15 +56,15 @@ export function TripsView({ history = false }: { history?: boolean }) {
 
   return (
     <>
-      <Link
+      {!history ? <Link
         href="/trip-operations"
         className="mb-4 inline-flex font-medium text-brand-700"
       >
         Lịch định kỳ & thay đổi chuyến →
-      </Link>
+      </Link> : null}
       <PageHeader
         title={history ? "Lịch sử hành trình" : "Chuyến đi"}
-        description={history ? "Tra cứu chuyến đã hoàn thành, hủy hoặc hết hạn." : "Tra cứu chuyến đi, tài xế và lịch trình đã đăng."}
+        description={history ? "Chỉ xem hồ sơ đã hoàn thành, hủy hoặc hết hạn." : "Tra cứu chuyến đi, tài xế và lịch trình đã đăng."}
         mocked={isProposedApiMocked()}
       />
 
@@ -108,7 +108,7 @@ export function TripsView({ history = false }: { history?: boolean }) {
           </Select> : null}
         </div>
 
-        {waitingForSearch || (!result && loading) ? (
+        {waitingForSearch || loading ? (
           <TableSkeleton />
         ) : !result ? (
           <ErrorState error={error} onRetry={() => refetch()} />

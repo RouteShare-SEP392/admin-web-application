@@ -5,7 +5,7 @@ The admin website uses the authenticated GraphQL proxy. Backend guards enforce A
 | Area | Operator contract |
 | --- | --- |
 | Overview and users | Backend aggregates and paginated account reads. Signup buckets use Vietnam calendar days. |
-| Verification | Pending driver and vehicle queues filter and paginate on the server. The menu uses count-only queries. Load protected documents after selecting a record. Decisions lock the pending document and persist related state in the same transaction. |
+| Verification | Pending driver and vehicle queues filter and paginate on the server. The menu uses count-only queries. Load protected documents after selecting a record. Decisions lock the pending document and persist related state in the same transaction. The separate vehicle directory links to read-only review and trip records. |
 | Trips and bookings | Saved itinerary, published seats, scheduled milestones, recorded arrival and verified boarding/alighting. Booking status, finalized fare and receipt are independent. Historical maps use saved geometry and never expose live GPS. |
 | Recurring and trip changes | Paginated template, enrollment, publication, task and trip-change evidence. A provider accepting push is separate from the recipient reading the inbox. |
 | Support and conduct | Support case queue, assignment, classification, evidence and resolution. A photo-link failure does not prevent the assigned admin from reading or handling the case. Conduct decisions use shared topics with role-specific codes and a required reason. User profiles show the monthly balance per role and all-time decisions, including reversals. Legacy driver violations remain read-only. There is no separate conduct appeal queue. |

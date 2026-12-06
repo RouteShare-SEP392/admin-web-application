@@ -223,6 +223,7 @@ export interface DashboardStats {
   totalUsers: number;
   newUsersLast7Days: number;
   approvedDrivers: number;
+  pendingDrivers: number;
   pendingDriverVerifications: number;
   pendingVehicleVerifications: number;
   activeTrips: number;

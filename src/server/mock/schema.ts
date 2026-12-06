@@ -261,6 +261,7 @@ export const PROPOSED_SDL = /* GraphQL */ `
     totalUsers: Int!
     newUsersLast7Days: Int!
     approvedDrivers: Int!
+    pendingDrivers: Int!
     pendingDriverVerifications: Int!
     pendingVehicleVerifications: Int!
     """Số chuyến PUBLISHED + IN_PROGRESS"""
@@ -297,6 +298,7 @@ export const PROPOSED_SDL = /* GraphQL */ `
     """Tìm theo tên tài xế hoặc tên điểm dừng"""
     search: String
     status: TripStatus
+    vehicleId: ID
     page: Int = 1
     pageSize: Int = 10
   }
@@ -306,6 +308,25 @@ export const PROPOSED_SDL = /* GraphQL */ `
     total: Int!
     page: Int!
     pageSize: Int!
+  }
+
+  input AdminVehiclesInput {
+    page: Int! = 1
+    pageSize: Int! = 10
+    search: String
+    status: VerificationStatus
+  }
+  input AdminPageInput { page: Int! = 1, pageSize: Int! = 10, search: String }
+  type AdminVehiclePage { items: [Vehicle!]!, total: Int!, page: Int!, pageSize: Int! }
+  type AdminVehicleReviewPage { items: [AdminVehicleReviewRecord!]!, total: Int!, page: Int!, pageSize: Int! }
+  type AdminVehicleReviewRecord {
+    id: ID!
+    documentType: VehicleVerificationType!
+    status: VerificationStatus!
+    createdAt: DateTime!
+    reviewedAt: DateTime
+    reviewerName: String
+    rejectReason: String
   }
 
   input AdminCancelTripInput {
@@ -343,6 +364,10 @@ export const PROPOSED_SDL = /* GraphQL */ `
     adminUser(id: ID!): User!
     adminTrips(input: AdminTripsInput): AdminTripPage!
     adminTrip(id: ID!): Trip!
+    adminTripExpiryReason(id: ID!): String
+    adminVehicles(input: AdminVehiclesInput!): AdminVehiclePage!
+    adminVehicle(id: ID!): Vehicle!
+    adminVehicleReviews(vehicleId: ID!, input: AdminPageInput!): AdminVehicleReviewPage!
     adminDriverViolations(input: AdminDriverViolationsInput): AdminDriverViolationPage!
     adminSystemSettings: [SystemSetting!]!
   }
