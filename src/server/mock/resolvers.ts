@@ -188,6 +188,7 @@ export const rootValue = {
       newUsersLast7Days: members.filter((u) => Date.parse(u.createdAt) >= weekAgo)
         .length,
       approvedDrivers: members.filter((u) => u.isDriverApproved).length,
+      pendingDrivers: members.filter((u) => u.driverProfile?.verificationStatus === "PENDING").length,
       pendingDriverVerifications: store.driverVerifications.filter(
         (d) => d.status === "PENDING",
       ).length,
@@ -251,12 +252,13 @@ export const rootValue = {
   adminTrips({
     input,
   }: {
-    input?: (PageInput & { search?: string | null; status?: TripStatus | null }) | null;
+    input?: (PageInput & { search?: string | null; status?: TripStatus | null; vehicleId?: string }) | null;
   }) {
     const search = normalize(input?.search);
     const items = getStore()
       .trips.filter((t) => {
         if (input?.status && t.status !== input.status) return false;
+        if (input?.vehicleId && t.vehicle?.id !== input.vehicleId) return false;
         if (!search) return true;
         return [t.driver?.fullName, ...t.stops.map((s) => s.stopName)].some((v) =>
           normalize(v).includes(search),
@@ -270,6 +272,30 @@ export const rootValue = {
     const trip = getStore().trips.find((t) => t.id === id);
     if (!trip) fail("Không tìm thấy chuyến đi.", "NOT_FOUND");
     return trip;
+  },
+
+  adminTripExpiryReason({ id }: { id: string }) {
+    return getStore().trips.some((trip) => trip.id === id && trip.status === 'EXPIRED') ? 'UNKNOWN' : null;
+  },
+
+  adminVehicles({ input }: { input: PageInput & { search?: string; status?: string } }) {
+    const search = normalize(input.search);
+    const vehicles = getStore().users.flatMap((user) => user.driverProfile?.vehicles ?? []);
+    return paginate(newestFirst(vehicles).filter((vehicle) =>
+      (!input.status || vehicle.verificationStatus === input.status) &&
+      (!search || [vehicle.plateNumber, `${vehicle.make} ${vehicle.model}`, vehicle.driverProfile.user.fullName]
+        .some((value) => normalize(value).includes(search)))), input);
+  },
+
+  adminVehicle({ id }: { id: string }) {
+    const vehicle = getStore().users.flatMap((user) => user.driverProfile?.vehicles ?? []).find((row) => row.id === id);
+    if (!vehicle) fail('Không tìm thấy phương tiện.', 'NOT_FOUND');
+    return vehicle;
+  },
+
+  adminVehicleReviews({ vehicleId, input }: { vehicleId: string; input: PageInput }) {
+    const records = getStore().vehicleVerifications.filter((row) => row.vehicle.id === vehicleId);
+    return paginate(newestFirst(records).map((row) => ({ ...row, reviewerName: row.reviewedBy?.fullName ?? null })), input);
   },
 
   adminCancelTrip(

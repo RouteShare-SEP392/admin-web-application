@@ -192,6 +192,7 @@ export const DASHBOARD_STATS: TypedDocumentNode<{
       totalUsers
       newUsersLast7Days
       approvedDrivers
+      pendingDrivers
       pendingDriverVerifications
       pendingVehicleVerifications
       activeTrips
@@ -299,7 +300,7 @@ export const USER_DETAIL: TypedDocumentNode<{ adminUser: User }, { id: string }>
 
 export const TRIPS: TypedDocumentNode<
   { adminTrips: Page<Trip> },
-  { input: PageVars & { search?: string; status?: TripStatus } }
+  { input: PageVars & { search?: string; status?: TripStatus; vehicleId?: string } }
 > = gql`
   query AdminTrips($input: AdminTripsInput) {
     adminTrips(input: $input) {
@@ -335,8 +336,9 @@ export const TRIPS: TypedDocumentNode<
   }
 `;
 
-export const TRIP_DETAIL: TypedDocumentNode<{ adminTrip: Trip }, { id: string }> = gql`
+export const TRIP_DETAIL: TypedDocumentNode<{ adminTrip: Trip; adminTripExpiryReason: string | null }, { id: string }> = gql`
   query AdminTrip($id: ID!) {
+    adminTripExpiryReason(id: $id)
     adminTrip(id: $id) {
       id
       status

@@ -3,13 +3,12 @@ import { TripMilestoneAudit } from "@/components/trip-monitoring/trip-milestone-
 import { TripChangeAudit } from "@/components/trip-operations/trip-change-audit";
 
 import { useQuery } from "@apollo/client/react";
-import { ArrowLeft, Ban } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PersonCell } from "@/components/person-cell";
 import { TripRouteMap } from "@/components/trip-route-map";
 import { StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardHeader,
@@ -20,7 +19,7 @@ import {
 } from "@/components/ui/misc";
 import { TRIP_DETAIL } from "@/lib/graphql";
 import { LUGGAGE, STOP_TYPE, TRIP_STATUS, VEHICLE_TYPE } from "@/lib/labels";
-import { isExistingApiMocked, resolveMockMode } from "@/lib/mock-mode";
+import { isExistingApiMocked } from "@/lib/mock-mode";
 import type { TripStop } from "@/lib/types";
 import {
   cn,
@@ -67,6 +66,7 @@ export function TripDetailView() {
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <StatusBadge meta={TRIP_STATUS[trip.status]} />
+            {(['COMPLETED', 'CANCELLED', 'EXPIRED'] as const).some((status) => status === trip.status) ? <span className="text-sm text-muted">Chỉ xem</span> : null}
             {isExistingApiMocked() ? <MockBadge /> : null}
           </div>
           <h1 className="text-xl font-semibold">
@@ -79,15 +79,17 @@ export function TripDetailView() {
             {formatDateTime(trip.estimatedArrivalTime)}
           </p>
         </div>
-        {trip.status === "PUBLISHED" ? (
-          <Button variant="danger" disabled title="API hủy chuyến quản trị chưa được triển khai">
-            <Ban className="size-4" aria-hidden />
-            Huỷ chuyến
-          </Button>
-        ) : null}
       </section>
 
-      {trip.status === "PUBLISHED" && resolveMockMode() !== "all" ? <p className="mb-5 text-sm text-muted">Hủy chuyến quản trị chưa khả dụng: cần Backend xử lý đặt chỗ liên quan, lý do, thông báo và audit trong cùng nghiệp vụ.</p> : null}
+      {trip.status === "EXPIRED" ? (
+        <div className="mb-6 space-y-1 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p className="font-semibold">Lý do hết hạn</p>
+          <p>{data?.adminTripExpiryReason === 'NOT_STARTED_WITHOUT_PASSENGERS'
+            ? 'Đã qua thời hạn bắt đầu chuyến, ứng dụng không ghi nhận khởi hành và không có khách xác nhận đặt chỗ khi hệ thống đóng chuyến.'
+            : 'Hồ sơ không đủ thông tin để xác định lý do hết hạn.'}</p>
+          <p>Nếu tài xế tự chạy ngoài ứng dụng, hành trình đó không được hệ thống ghi nhận.</p>
+        </div>
+      ) : null}
 
       {trip.status === "CANCELLED" ? (
         <p className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -208,7 +210,7 @@ export function TripDetailView() {
                     {trip.vehicle.make} {trip.vehicle.model} ·{" "}
                     {trip.vehicle.color}
                   </Fact>
-                  <Fact label="Biển số">{trip.vehicle.plateNumber}</Fact>
+                  <Fact label="Biển số"><Link href={`/vehicles/${trip.vehicle.id}`} className="text-brand-700 underline">{trip.vehicle.plateNumber}</Link></Fact>
                   <Fact label="Loại xe">
                     {VEHICLE_TYPE[trip.vehicle.vehicleType]}
                   </Fact>
