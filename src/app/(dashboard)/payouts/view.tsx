@@ -8,11 +8,11 @@ import { Card, EmptyState, ErrorState, PageHeader, TableSkeleton } from "@/compo
 
 const AUDIT = gql`query AdminWalletAudit($page: Int!, $exceptionsOnly: Boolean!, $reference: String!) {
   adminWalletAudit(page: $page, exceptionsOnly: $exceptionsOnly, reference: $reference) {
-    id driverId kind status amount reference createdAt
+    id driverId kind status amount reference createdAt transactionCode refundedAt availableVnd
   }
 }`;
 
-type Entry = { id: string; driverId: string; kind: string; status: string; amount: string; reference: string; createdAt: string };
+type Entry = { id: string; driverId: string; kind: string; status: string; amount: string; reference: string; createdAt: string; transactionCode: string; refundedAt: string | null; availableVnd: string | null };
 const labels: Record<string, string> = {
   TOPUP: "Nạp ví", TOPUP_TRANSFER: "Khoản chuyển cần kiểm tra", WITHDRAWAL: "Rút ví",
   LEGACY_TRANSFER: "Chuyển số dư ví phí cũ",
@@ -22,12 +22,17 @@ const labels: Record<string, string> = {
   CANCELLED: "Đã hủy", EXPIRED: "Hết hạn", PENDING: "Đang chờ",
 };
 const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
+const dateTime = (value: string) => new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+const referenceLabels: Record<string, string> = {
+  TOPUP: "Mã đơn payOS", WITHDRAWAL: "Tham chiếu lệnh rút payOS",
+  TOPUP_TRANSFER: "Tham chiếu khoản chuyển từ payOS", LEGACY_TRANSFER: "Tham chiếu đối soát số dư cũ",
+};
 
-export function PayoutsView() {
+export function PayoutsView({ initialReference }: { initialReference: string }) {
   const [page, setPage] = useState(1);
   const [exceptionsOnly, setExceptionsOnly] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [reference, setReference] = useState("");
+  const [draft, setDraft] = useState(initialReference);
+  const [reference, setReference] = useState(initialReference);
   const query = useQuery<{ adminWalletAudit: Entry[] }>(AUDIT, {
     variables: { page, exceptionsOnly, reference }, fetchPolicy: "network-only",
   });
@@ -55,20 +60,26 @@ export function PayoutsView() {
           Chỉ mục chờ xử lý / cần đối soát
         </label>
       </form>
-      <p className="text-sm text-muted">Màn này hiển thị trạng thái đã lưu. Dùng mã giao dịch để kiểm tra trên payOS khi đối soát.</p>
+      <p className="text-sm text-muted">Tìm mã RouteShare (NV-…, RV-…) ngay tại đây. Khi kiểm tra trên payOS, dùng mã đơn hoặc tham chiếu payOS ở cột bên cạnh.</p>
       {query.loading ? <TableSkeleton /> : query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : rows.length === 0 ?
         <EmptyState title="Không có giao dịch phù hợp" /> : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead><tr>{["Thời gian", "Loại", "Trạng thái", "Số tiền", "Mã đối soát", "Tài xế"].map((heading) => (
+              <thead><tr>{["Ngày giờ giao dịch", "Loại", "Trạng thái", "Số tiền", "Số dư khả dụng hiện tại", "Mã RouteShare", "Tham chiếu đối soát", "Tài xế"].map((heading) => (
                 <th key={heading} scope="col" className="p-2">{heading}</th>
               ))}</tr></thead>
               <tbody>{rows.map((row) => <tr key={row.id} className="border-t border-line">
-                <td className="p-2">{new Date(row.createdAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</td>
+                <td className="p-2">{dateTime(row.createdAt)}</td>
                 <td className="p-2">{labels[row.kind] ?? row.kind}</td>
-                <td className="p-2">{labels[row.status] ?? row.status}</td>
+                <td className="p-2">
+                  {labels[row.status] ?? row.status}
+                  {row.refundedAt ? <div>Đã hoàn xu: {dateTime(row.refundedAt)}</div> :
+                    row.kind === "WITHDRAWAL" && row.status === "FAILED" ? <div>Cần kiểm tra hoàn xu</div> : null}
+                </td>
                 <td className="p-2">{money.format(BigInt(row.amount))}</td>
-                <td className="p-2 font-mono">{row.reference}</td>
+                <td className="p-2">{row.availableVnd == null ? "—" : money.format(BigInt(row.availableVnd))}</td>
+                <td className="p-2 font-mono">{row.transactionCode}</td>
+                <td className="p-2"><div>{referenceLabels[row.kind]}</div><div className="font-mono">{row.reference}</div></td>
                 <td className="p-2 font-mono">{row.driverId}</td>
               </tr>)}</tbody>
             </table>
