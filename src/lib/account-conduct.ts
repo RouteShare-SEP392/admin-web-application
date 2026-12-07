@@ -3,12 +3,12 @@ import { gql, type TypedDocumentNode } from "@apollo/client";
 export type ConductRole = "DRIVER" | "PASSENGER";
 export const CONDUCT_ROLE_LABEL = { DRIVER: "Tài xế", PASSENGER: "Hành khách", BOTH: "Cả hai" };
 
-export type ConductRule = { code: string; role: keyof typeof CONDUCT_ROLE_LABEL; title: string; points: number; guidance: string };
-type ConductTopic = { id: string; label: string; rules: ConductRule[] };
+export type ConductRule = { active: boolean; version: number; code: string; role: keyof typeof CONDUCT_ROLE_LABEL; title: string; points: number; guidance: string };
+export type ConductTopic = { id: string; label: string; rules: ConductRule[] };
 
 export const CONDUCT_CATALOG: TypedDocumentNode<{ adminConductCatalog: ConductTopic[] }> = gql`
-  query AdminConductCatalog {
-    adminConductCatalog { id label rules { code role title points guidance } }
+  query AdminConductCatalog($includeInactive: Boolean! = false) {
+    adminConductCatalog(includeInactive: $includeInactive) { id label rules { active version code role title points guidance } }
   }
 `;
 

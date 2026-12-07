@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
 import { CONDUCT_CATALOG, CONDUCT_ROLE_LABEL, type ConductRole } from "@/lib/account-conduct";
 
 const DEDUCT_CASE: TypedDocumentNode<
-  { adminDeductSupportCaseConduct: string }, { caseId: string; code: string; reason: string }
+  { adminDeductSupportCaseConduct: string }, { caseId: string; version: number; code: string; reason: string }
 > = gql`
-  mutation AdminDeductSupportCaseConduct($caseId: ID!, $code: String!, $reason: String!) {
-    adminDeductSupportCaseConduct(caseId: $caseId, code: $code, reason: $reason)
+  mutation AdminDeductSupportCaseConduct($caseId: ID!, $version: Int!, $code: String!, $reason: String!) {
+    adminDeductSupportCaseConduct(caseId: $caseId, expectedVersion: $version, code: $code, reason: $reason)
   }
 `;
 
@@ -22,7 +22,7 @@ export function ConductDecisionForm({ caseId, name, role, suggestedCodes, refres
   suggestedCodes: string[];
   refresh: () => Promise<unknown>;
 }) {
-  const { data, loading, error, refetch } = useQuery(CONDUCT_CATALOG);
+  const { data, loading, error, refetch } = useQuery(CONDUCT_CATALOG, { fetchPolicy: "no-cache" });
   const [deduct] = useMutation(DEDUCT_CASE);
   const [code, setCode] = useState("");
   const [reason, setReason] = useState("");
@@ -40,7 +40,7 @@ export function ConductDecisionForm({ caseId, name, role, suggestedCodes, refres
     setBusy(true);
     setFeedback("");
     try {
-      const result = await deduct({ variables: { caseId, code: rule.code, reason: reason.trim() } });
+      const result = await deduct({ variables: { caseId, version: rule.version, code: rule.code, reason: reason.trim() } });
       if (!result.data?.adminDeductSupportCaseConduct) throw new Error("Missing decision ID");
       setSaved(true);
       await refresh();
