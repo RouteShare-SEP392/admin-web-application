@@ -31,3 +31,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Post-trip support follows existing mobile and admin UI patterns. Keep mobile intake compact and accessible, and give admins a filterable queue and case details with the evidence and handling history needed to resolve reports.
 - Show private report photos only through signed case-detail URLs issued to the assigned administrator.
 - Require explicit target, rule and reason confirmation before recording a linked case deduction; publishing a support response does not deduct points.
+
+- Admin Finance shows a posting-date overview in Vietnam time and a departure-date trip report with expandable, paginated booking details. Omit overview periods with no receipts or collected fees while retaining the end-of-period outstanding amount. Keep missing values distinct from known zero values. Show wallet cash movements and payout reconciliation separately.

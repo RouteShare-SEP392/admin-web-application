@@ -10,10 +10,12 @@ import { Card, EmptyState, ErrorState, PageHeader, TableSkeleton } from '@/compo
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { DriverFeesView } from './view';
 import { Wallet } from 'lucide-react';
+import { money, sumMoney } from './finance-money';
+import { TripRevenueView } from './trip-revenue-view';
 
 const OVERVIEW = gql`query WalletFinanceOverview($days: Int!, $weekly: Boolean!) {
   adminWalletFinanceOverview(days: $days, weekly: $weekly) {
-    date endDate accrued collected outstanding deposits withdrawals
+    date endDate collected outstanding passengerPaid
   }
 }`;
 const TRANSACTIONS = gql`query WalletFinanceTransactions($page: Int!, $kind: String!) {
@@ -23,11 +25,9 @@ const TRANSACTIONS = gql`query WalletFinanceTransactions($page: Int!, $kind: Str
 }`;
 
 const metrics = {
-  accrued: 'Phí phát sinh',
-  collected: 'Phí thực thu',
+  collected: 'Doanh thu RouteShare',
+  passengerPaid: 'Tiền khách đã trả',
   outstanding: 'Phí còn thiếu cuối kỳ',
-  deposits: 'Tiền nạp đã ghi có',
-  withdrawals: 'Tiền rút đã chuyển',
 } as const;
 const kinds = { ALL: 'Tất cả', FEE: 'Phí nền tảng', TOPUP: 'Nạp ví', WITHDRAWAL: 'Rút ví', BOOKING_WALLET: 'Ví RouteShare' };
 type Period = { date: string; endDate: string } & Record<keyof typeof metrics, string>;
@@ -38,13 +38,9 @@ type Entry = {
   outstanding: string | null; passengerPaid: string | null;
   releasedVnd: string | null;
 };
-function money(value: string) {
-  const [whole, fraction] = value.split('.');
-  const decimals = fraction?.replace(/0+$/, '');
-  return BigInt(whole).toLocaleString('vi-VN') + (decimals ? ',' + decimals : '') + ' đ';
-}
 const amountCell = 'text-right whitespace-nowrap tabular-nums';
-const sections = { overview: 'Tổng quan', transactions: 'Giao dịch ví', reports: 'Báo cáo tài xế' } as const;
+const sections = { overview: 'Tổng quan', trips: 'Theo chuyến', transactions: 'Giao dịch ví', reports: 'Báo cáo tài xế' } as const;
+const periodDate = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short' });
 
 export function WalletFinanceView() {
   const [tab, setTab] = useState<keyof typeof sections>('overview');
@@ -61,12 +57,15 @@ export function WalletFinanceView() {
   const query = tab === 'overview' ? overview : transactions;
   const entries = transactions.data?.adminWalletFinanceTransactions ?? [];
   const periods = overview.data?.adminWalletFinanceOverview ?? [];
+  const activePeriods = periods.filter((period) => Number(period.collected) !== 0 || Number(period.passengerPaid) !== 0);
+  const outstanding = periods.at(-1)?.outstanding ?? '0';
+  const hasSummary = activePeriods.length > 0 || Number(outstanding) !== 0;
   const metricKeys = Object.keys(metrics) as (keyof typeof metrics)[];
   return (
     <section className="space-y-5">
       <PageHeader
-        title="Ví phí & Báo cáo tài xế"
-        description="Theo dõi phí nền tảng, giao dịch ví và thu chi của tài xế."
+        title="Tài chính & Doanh thu"
+        description="Theo dõi doanh thu RouteShare, tiền chuyến và giao dịch ví."
         action={<Link href="/payouts" className={buttonClass('secondary')}>Giao dịch ví & Đối soát</Link>}
       />
       <Card className="flex flex-wrap gap-2 p-2" role="group" aria-label="Mục tài chính">
@@ -77,7 +76,7 @@ export function WalletFinanceView() {
           </Button>
         ))}
       </Card>
-      {tab === 'reports' ? <DriverFeesView /> : <>
+      {tab === 'reports' ? <DriverFeesView /> : tab === 'trips' ? <TripRevenueView /> : <>
       {tab === 'overview' ? (
         <Select aria-label="Chu kỳ báo cáo" value={weekly ? 'week' : 'day'} onChange={(event) => setWeekly(event.target.value === 'week')}>
           <option value="day">14 ngày gần nhất · Theo ngày</option>
@@ -88,29 +87,31 @@ export function WalletFinanceView() {
           {Object.entries(kinds).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </Select>
       )}
-      {tab === 'overview' && !query.loading && !query.error && periods.length > 0 && (
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      {tab === 'overview' && !query.loading && !query.error && hasSummary && (
+        <dl className="grid gap-3 sm:grid-cols-3">
           {metricKeys.map((key) => {
             const amount = key === 'outstanding'
-              ? periods[periods.length - 1].outstanding
-              : periods.reduce((total, period) => total + BigInt(period[key]), BigInt(0)).toString();
-            return <div key={key} className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+              ? outstanding
+              : sumMoney(periods.map((period) => period[key]));
+            return <div key={key} className={`min-w-0 rounded-2xl border p-4 shadow-sm ${key === 'collected' ? 'border-brand-200 bg-brand-50' : 'border-line bg-white'}`}>
               <dt className="text-sm font-medium text-muted">{metrics[key]}</dt>
-              <dd className="mt-2 text-xl font-semibold text-brand-800 tabular-nums">{money(amount)}</dd>
+              <dd className="mt-2 break-words text-xl font-semibold text-brand-800 tabular-nums">{money(amount)}</dd>
+              {key === 'collected' && <p className="mt-1 text-xs text-muted">Phí nền tảng đã ghi nhận thu</p>}
             </div>;
           })}
         </dl>
       )}
-      {tab === 'overview' && <p className="text-sm text-muted">Tổng theo kỳ của tất cả ví tài xế (giờ Việt Nam). Tiền rút chỉ tính khoản đã chuyển; lệnh đang chờ và khoản hoàn giữ tiền không được cộng.</p>}
+      {tab === 'overview' && <p className="text-sm text-muted">Tính theo ngày ghi sổ hoặc xác nhận thu tiền, giờ Việt Nam. Xem nạp và rút ở mục Giao dịch ví.</p>}
       <Card className="overflow-hidden">
       {query.loading ? <TableSkeleton /> : query.error ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : (
         <>
           {tab === 'overview' ? (
-            periods.length === 0 ? <EmptyState title="Chưa có dữ liệu trong kỳ" /> : <Table>
-              <thead><tr><Th>Kỳ báo cáo</Th>{Object.values(metrics).map((label) => <Th key={label} className="text-right">{label}</Th>)}</tr></thead>
-              <tbody>{[...periods].reverse().map((row) => (
-                <Tr key={row.date}><Td className="whitespace-nowrap">{row.date}{row.endDate !== row.date && ` – ${row.endDate}`}</Td>
-                  {metricKeys.map((key) => <Td key={key} className={amountCell}>{money(row[key])}</Td>)}
+            activePeriods.length === 0 ? <EmptyState title="Chưa ghi nhận khoản thu trong kỳ" /> : <Table>
+              <thead><tr><Th>Kỳ báo cáo</Th><Th className="text-right">Doanh thu RouteShare</Th><Th className="text-right">Tiền khách đã trả</Th></tr></thead>
+              <tbody>{[...activePeriods].reverse().map((row) => (
+                <Tr key={row.date}><Td className="whitespace-nowrap">{periodDate.format(new Date(row.date))}{row.endDate !== row.date && ` – ${periodDate.format(new Date(row.endDate))}`}</Td>
+                  <Td className={`${amountCell} font-semibold text-brand-800`}>{money(row.collected)}</Td>
+                  <Td className={amountCell}>{money(row.passengerPaid)}</Td>
                 </Tr>
               ))}</tbody>
             </Table>
@@ -152,12 +153,15 @@ export function WalletFinanceView() {
             'Trả về ví khách': selected.releasedVnd && money(selected.releasedVnd),
             'Số tiền ghi sổ': money(selected.amount),
             'Phí còn thiếu hiện tại': selected.outstanding && money(selected.outstanding),
-           }).map(([label, value]) => value != null && <div key={label}><dt className="text-sm text-muted">{label}</dt><dd>{value}</dd></div>)}
+           }).map(([label, value]) => typeof value === 'string' && value.trim() !== '' && <div key={label}><dt className="text-sm text-muted">{label}</dt><dd>{value}</dd></div>)}
          </dl>
-         {selected.kind !== 'FEE' && selected.transactionCode && (
+         {(selected.kind === 'TOPUP' || selected.kind === 'WITHDRAWAL') && selected.transactionCode && (
             <Link className={`${buttonClass('secondary', 'sm')} mt-4`} href={`/payouts?reference=${encodeURIComponent(selected.transactionCode)}`}>
              Tra mã trong Giao dịch ví & Đối soát
            </Link>
+         )}
+         {selected.tripId && (selected.kind === 'FEE' || selected.kind === 'BOOKING_WALLET') && (
+            <Link className={`${buttonClass('secondary', 'sm')} mt-4`} href={`/trips/${selected.tripId}`}>Xem chuyến đi</Link>
          )}
       </aside>}
       </>}
