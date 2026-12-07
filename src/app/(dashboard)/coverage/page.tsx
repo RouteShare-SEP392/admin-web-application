@@ -10,9 +10,12 @@ const workspace = [
   { title: "Chuyến đi", href: "/trips", description: "Tra cứu lịch trình và bằng chứng đặt chỗ." },
   { title: "Lịch sử hành trình", href: "/journey-history", description: "Chuyến đã hoàn thành, hủy hoặc hết hạn." },
   { title: "Lịch định kỳ & thay đổi", href: "/trip-operations", description: "Lịch sử mẫu, đăng ký, đợt đăng và tác vụ định kỳ." },
-  { title: "Phản ánh & điểm tuân thủ", href: "/violations", description: "Tra cứu lịch sử và chính sách tuân thủ." },
-  { title: "Yêu cầu hỗ trợ", href: "/support-cases", description: "Quản lý hàng đợi, phân công và công bố kết quả xử lý." },
+  { title: "Phản ánh & điểm tuân thủ", href: "/violations", description: "Quản lý quy tắc, ghi nhận vi phạm và hoàn điểm có lý do." },
+  { title: "Yêu cầu hỗ trợ", href: "/support-cases", description: "Tiếp nhận, xác minh và phản hồi yêu cầu sau chuyến hoặc báo cáo hội thoại." },
   { title: "Cấu hình hệ thống", href: "/settings", description: "Tra cứu và cập nhật tham số hệ thống." },
+  { title: "Quản lý phương tiện", href: "/vehicles", description: "Đối chiếu thông tin xe và hồ sơ xét duyệt." },
+  { title: "Giao dịch ví và đối soát", href: "/payouts", description: "Tra cứu giao dịch và doanh thu đã ghi nhận." },
+  { title: "Ví phí tài xế", href: "/driver-fees", description: "Kiểm tra nạp tiền và đối chiếu phí tài xế." },
   ...ADMIN_MODULES.map(({ slug, title, description }) => ({ href: `/operations/${slug}`, title, description })),
 ];
 

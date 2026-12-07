@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, EmptyState, ErrorState, PageHeader, TableSkeleton } from "@/components/ui/misc";
 import { CONDUCT_CATALOG, CONDUCT_ROLE_LABEL, type ConductRole } from "@/lib/account-conduct";
 import { formatDateTime } from "@/lib/utils";
+import { RuleEditor } from "./rule-editor";
 import { ConductDecisions } from "./decisions";
 
 interface RecordItem { id: string; driverId: string; driverName: string; tripId: string; violationType: string; penaltyAction: string; affectedPassengersCount: number; penaltyUntil?: string | null; isForgiven: boolean; forgivenReason?: string | null; createdAt: string }
@@ -38,7 +39,7 @@ function History() {
 }
 function Rules() {
   const [roleFilter, setRoleFilter] = useState<ConductRole | "ALL">("ALL");
-  const catalog = useQuery(CONDUCT_CATALOG);
+  const catalog = useQuery(CONDUCT_CATALOG, { variables: { includeInactive: true }, fetchPolicy: "network-only" });
   if (catalog.loading) return <TableSkeleton />;
   if (catalog.error) return <ErrorState error={catalog.error} onRetry={() => void catalog.refetch().catch(() => {})} />;
   const topics = catalog.data?.adminConductCatalog ?? [];
@@ -57,18 +58,20 @@ function Rules() {
     </aside>
     <section className="space-y-3">
       <h2 className="mb-5 text-lg font-semibold">Quy tắc · {roleLabel}</h2>
+      <RuleEditor topics={topics} refresh={catalog.refetch} />
       {topics.map(({ id, label, rules: topicRules }) => {
         const rules = topicRules.filter(({ role }) => roleFilter === "ALL" || role === roleFilter || role === "BOTH");
         if (!rules.length) return null;
         return <section key={id} className="space-y-2">
           <h3 className="pt-3 font-semibold">{label}</h3>
-          {rules.map(({ code, role, title, points, guidance }) => <details key={code} className="overflow-hidden rounded-xl border border-line bg-white">
+          {rules.map((rule) => <details key={rule.code} className="overflow-hidden rounded-xl border border-line bg-white">
             <summary className="flex cursor-pointer items-center gap-3 p-4">
-              <span className="font-mono text-xs text-muted">{code}</span>
-              <span className="flex-1 text-sm font-medium">{title}<span className="block text-xs font-normal text-muted">{CONDUCT_ROLE_LABEL[role]}</span></span>
-              <span className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">−{points} điểm</span>
+              <span className="font-mono text-xs text-muted">{rule.code}</span>
+              <span className="flex-1 text-sm font-medium">{!rule.active && "Đã ngừng · "}{rule.title}<span className="block text-xs font-normal text-muted">{CONDUCT_ROLE_LABEL[rule.role]}</span></span>
+              <span className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">−{rule.points} điểm</span>
             </summary>
-            <p className="border-t border-line px-5 py-4 text-sm leading-6 text-muted">{guidance}</p>
+            <p className="border-t border-line px-5 py-4 text-sm leading-6 text-muted">{rule.guidance}</p>
+          <RuleEditor topics={topics} current={rule} topicId={id} refresh={catalog.refetch} />
           </details>)}
         </section>;
       })}

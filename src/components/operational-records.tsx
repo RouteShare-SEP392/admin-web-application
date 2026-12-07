@@ -15,7 +15,7 @@ type RecordFilter = { status?: string; fromDate?: string; throughDate?: string }
 const FILTERS: Record<string, [string, string][]> = {
   payments: [["RECEIVED", "Đã xác nhận thu"], ["UNCONFIRMED", "Chưa xác nhận thu"], ["NOT_REQUIRED", "Không yêu cầu thu"]],
   audit: [["DRIVER_VERIFICATION", "Xét duyệt tài xế"], ["VEHICLE_VERIFICATION", "Xét duyệt phương tiện"],
-    ["SUPPORT_CASE", "Xử lý hỗ trợ"], ["SYSTEM_SETTING", "Thay đổi cấu hình"], ["CONDUCT_DECISION", "Quyết định tuân thủ"]],
+    ["SUPPORT_CASE", "Xử lý hỗ trợ"], ["CONDUCT_RULE", "Quy tắc tuân thủ"], ["CONVERSATION_REPORT", "Báo cáo hội thoại"], ["SYSTEM_SETTING", "Thay đổi cấu hình"], ["CONDUCT_DECISION", "Quyết định tuân thủ"]],
   notifications: [["UNREAD", "Chưa đọc"], ["READ", "Đã đọc"]],
 };
 

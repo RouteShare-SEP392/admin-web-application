@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import { useState } from "react";
 import Link from "next/link";
 import { ME } from "@/lib/graphql";
+import { ResultForm } from "./result-form";
 import { ConversationReports } from "./conversation-reports";
 import { CATALOG, CatalogEditor, type Catalog } from "./catalog";
 import { CONDUCT_ROLE_LABEL, type ConductRole, type ConductRule } from "@/lib/account-conduct";
@@ -303,14 +304,12 @@ function CaseDetail({
     fetchPolicy: "no-cache",
   });
   const [claim, claimState] = useMutation(CLAIM);
-  const [publish, publishState] = useMutation(PUBLISH);
+  const [publish] = useMutation(PUBLISH);
   const [reassign, reassignState] = useMutation(REASSIGN);
   const [requeue, requeueState] = useMutation(REQUEUE);
   const [requeueReason, setRequeueReason] = useState("");
   const [reclassify, classifyState] = useMutation(RECLASSIFY);
   const [saveEvidence, evidenceState] = useMutation(SAVE_EVIDENCE);
-  const [response, setResponse] = useState("");
-  const [note, setNote] = useState("");
   const [newAdmin, setNewAdmin] = useState("");
   const [newIssue, setNewIssue] = useState("");
   const [reason, setReason] = useState("");
@@ -573,6 +572,9 @@ function CaseDetail({
           </details>
         ) : null}
       </section>
+      {row.status === "ASSIGNED" && row.assignedAdminId !== userId && (
+        <p className="rounded-lg bg-amber-50 p-3">Chỉ quản trị viên đang phụ trách mới có thể phản hồi hồ sơ này.</p>
+      )}
       {row.status === "QUEUED" ? (
         <button
           className={button}
@@ -583,7 +585,7 @@ function CaseDetail({
             )
           }
         >
-          Nhận xử lý
+          Nhận xử lý và mở biểu mẫu phản hồi
         </button>
       ) : null}
       {claimState.error ? (
@@ -702,59 +704,9 @@ function CaseDetail({
               ) : null}
             </form>
           </details>
-          <form
-            className="space-y-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!response.trim()) return;
-              void update(() =>
-                publish({
-                  variables: {
-                    id,
-                    response: response.trim(),
-                    internalNote: note.trim() || null,
-                  },
-                }),
-              )
-                .then(() => {
-                  setResponse("");
-                  setNote("");
-                })
-                .catch(() => undefined);
-            }}
-          >
-            <label className="block font-semibold">
-              Phản hồi gửi người dùng
-              <textarea
-                required
-                maxLength={2000}
-                value={response}
-                onChange={(e) => setResponse(e.target.value)}
-                rows={4}
-                placeholder="Nêu việc đã xử lý, kết quả và bước tiếp theo nếu có."
-                className={`mt-1 block w-full font-normal ${field}`}
-              />
-            </label>
-            <label className="block font-semibold">
-              Ghi chú nội bộ
-              <textarea
-                maxLength={2000}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                rows={3}
-                className={`mt-1 block w-full font-normal ${field}`}
-              />
-            </label>
-            <button
-              className={button}
-              disabled={!response.trim() || publishState.loading}
-            >
-              Công bố kết quả
-            </button>
-            {publishState.error ? (
-              <p role="alert">Chưa công bố được kết quả. Vui lòng thử lại.</p>
-            ) : null}
-          </form>
+          <ResultForm onPublish={(response, internalNote) =>
+            update(() => publish({ variables: { id, response, internalNote } }))
+          } />
         </>
       ) : null}
       <section className="space-y-3">
@@ -767,6 +719,7 @@ function CaseDetail({
             >
               <p className="font-semibold">
                 {eventNames[event.kind] ?? event.kind} · {date(event.createdAt)}
+                {event.actorId && <span className="block break-all text-xs font-normal text-muted">{admins.find(a => a.id === event.actorId)?.name ?? event.actorId}</span>}
               </p>
               {event.response ? (
                 <p className="whitespace-pre-wrap">
@@ -847,7 +800,7 @@ export function SupportWorkspace() {
       {view === "catalog" ? (
         <CatalogEditor />
       ) : view === "conversations" ? (
-        <ConversationReports />
+        <ConversationReports userId={session?.me.id} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-3">

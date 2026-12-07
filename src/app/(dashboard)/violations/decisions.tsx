@@ -11,7 +11,7 @@ import { ACCOUNT_CONDUCT, CONDUCT_CATALOG, type ConductRole as Role, type Conduc
 import { formatDateTime } from "@/lib/utils";
 
 type Subject = { userId: string; name: string; role: Role; bookingId?: string };
-type Deduction = { userId: string; role: Role; tripId: string; bookingId?: string; code: string; reason: string };
+type Deduction = { expectedVersion: number; userId: string; role: Role; tripId: string; bookingId?: string; code: string; reason: string };
 type Booking = { id: string; bookingCode: string; passengerId: string; passengerName: string; status: string };
 
 const TRIP: TypedDocumentNode<{ adminTrip: { id: string; status: string; departureTime: string; driver: { id: string; fullName: string } } }, { id: string }> = gql`
@@ -111,7 +111,7 @@ function DecisionLedger({ subject, tripId, tripPublished }: { subject: Subject; 
   const [refreshRequired, setRefreshRequired] = useState(false);
   const [saving, setSaving] = useState(false);
   const history = useQuery(ACCOUNT_CONDUCT, { variables: { userId: subject.userId, role: subject.role, page }, fetchPolicy: "network-only" });
-  const catalog = useQuery(CONDUCT_CATALOG);
+  const catalog = useQuery(CONDUCT_CATALOG, { fetchPolicy: "no-cache" });
   const [deduct] = useMutation(DEDUCT);
   const [reverse] = useMutation(REVERSE);
   const ledger = history.loading || history.error ? undefined : history.data?.adminAccountConduct;
@@ -130,7 +130,7 @@ function DecisionLedger({ subject, tripId, tripPublished }: { subject: Subject; 
     try {
       if (confirmation.kind === "deduct") {
         if (!canDeduct || !rule || !reason.trim()) return;
-        const result = await deduct({ variables: { input: { userId: subject.userId, role: subject.role, tripId, bookingId: subject.bookingId, code, reason: reason.trim() } } });
+        const result = await deduct({ variables: { input: { userId: subject.userId, role: subject.role, tripId, bookingId: subject.bookingId, code, expectedVersion: rule.version, reason: reason.trim() } } });
         if (!result.data?.adminDeductConduct) throw new Error();
         setCode("");
         setReason("");

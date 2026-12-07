@@ -73,6 +73,8 @@ const AUDIT_ACTIONS: Record<string, string> = {
   DRIVER_VERIFICATION: "Xét duyệt hồ sơ tài xế",
   VEHICLE_VERIFICATION: "Xét duyệt hồ sơ phương tiện",
   SUPPORT_CASE: "Xử lý yêu cầu hỗ trợ",
+  CONDUCT_RULE: "Quy tắc tuân thủ",
+  CONVERSATION_REPORT: "Báo cáo hội thoại",
   SYSTEM_SETTING: "Thay đổi cấu hình",
   CONDUCT_DECISION: "Quyết định tuân thủ",
 };
