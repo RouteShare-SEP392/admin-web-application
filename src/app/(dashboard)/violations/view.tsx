@@ -1,21 +1,13 @@
 "use client";
-import { gql, type TypedDocumentNode } from "@apollo/client";
 import { useQuery } from "@apollo/client/react";
 import { useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, EmptyState, ErrorState, PageHeader, TableSkeleton } from "@/components/ui/misc";
+import { EmptyState, ErrorState, PageHeader, TableSkeleton } from "@/components/ui/misc";
 import { CONDUCT_CATALOG, CONDUCT_ROLE_LABEL, type ConductRole } from "@/lib/account-conduct";
-import { formatDateTime } from "@/lib/utils";
 import { RuleEditor } from "./rule-editor";
 import { ConductDecisions } from "./decisions";
-
-interface RecordItem { id: string; driverId: string; driverName: string; tripId: string; violationType: string; penaltyAction: string; affectedPassengersCount: number; penaltyUntil?: string | null; isForgiven: boolean; forgivenReason?: string | null; createdAt: string }
-const HISTORY: TypedDocumentNode<{ adminConductHistory: { items: RecordItem[]; total: number } }, { page: number }> = gql`query AdminConductHistory($page: Int!) {
-  adminConductHistory(page: $page) { total items { id driverId driverName tripId violationType penaltyAction affectedPassengersCount penaltyUntil isForgiven forgivenReason createdAt } }
-}`;
-const ACTIONS: Record<string, string> = { NONE: "Không áp dụng hạn chế", WARNING_SENT: "Đã cảnh cáo", SUSPENDED_24H: "Ngừng đăng chuyến 24 giờ", SUSPENDED_72H: "Ngừng đăng chuyến 72 giờ", REVOKED_DRIVER_LICENSE: "Thu hồi quyền tài xế, cần xét duyệt lại" };
+import { ConductRuleList } from "./conduct-rule-list";
 
 export function ViolationsView() {
   const tripId = useSearchParams().get("tripId") ?? "";
@@ -23,19 +15,18 @@ export function ViolationsView() {
   const [tab, setTab] = useState("decisions");
   return <>
     <PageHeader title="Phản ánh và điểm tuân thủ" description="Quản lý cả tài xế và hành khách. Phản ánh chưa phải kết luận vi phạm." />
-    <div className="mb-5 flex flex-wrap gap-3">{[["decisions", "Xử lý vi phạm"], ["history", "Lịch sử cơ chế cũ"], ["rules", "Quy tắc và mức trừ"]].map(([value, label]) => <Button key={value} aria-pressed={tab === value} variant={tab === value ? "primary" : "secondary"} onClick={() => setTab(value)}>{label}</Button>)}</div>
-    {tab === "decisions" ? <ConductDecisions key={`${tripId}:${bookingId}`} initialTripId={tripId} referenceBookingId={bookingId} /> : tab === "history" ? <History /> : <Rules />}
+    <div className="mb-5 flex flex-wrap gap-3">
+      {[["decisions", "Xử lý vi phạm"], ["rules", "Quy tắc và mức trừ"]].map(([value, label]) => (
+        <Button key={value} aria-pressed={tab === value} variant={tab === value ? "primary" : "secondary"} onClick={() => setTab(value)}>{label}</Button>
+      ))}
+    </div>
+    {tab === "decisions" ? (
+      <div className="space-y-5">
+        <ConductDecisions key={`${tripId}:${bookingId}`} initialTripId={tripId} referenceBookingId={bookingId} />
+        <ConductRuleList />
+      </div>
+    ) : <Rules />}
   </>;
-}
-function History() {
-  const [page, setPage] = useState(1);
-  const query = useQuery(HISTORY, { variables: { page }, fetchPolicy: "network-only" });
-  if (query.loading) return <TableSkeleton />;
-  if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
-  const result = query.data?.adminConductHistory;
-  return <div className="space-y-4"><Card className="p-5 text-sm">Đây là lịch sử vi phạm tài xế theo cơ chế cũ. Các bản ghi này không tự chuyển thành quyết định trừ điểm trong sổ điểm theo vai trò.</Card>
-    {!result?.items.length ? <Card><EmptyState title="Không có bản ghi" /></Card> : result.items.map((item) => <Card key={item.id} className="space-y-2 p-5 text-sm"><div className="flex flex-wrap justify-between gap-3"><Link className="font-semibold text-brand-700" href={`/users/${item.driverId}`}>{item.driverName}</Link><span>{formatDateTime(item.createdAt)}</span></div><p>{item.violationType === "NO_SHOW_WITH_PASSENGERS" ? "Không khởi hành khi có khách đã được xác nhận" : item.violationType === "EXPIRED_WITHOUT_PASSENGERS" ? "Chuyến hết hạn không có khách — không phạt" : "Loại chưa nhận diện"}</p><p>{ACTIONS[item.penaltyAction] ?? "Biện pháp chưa nhận diện"}{item.penaltyUntil ? ` · Đến ${formatDateTime(item.penaltyUntil)}` : ""}</p><p>Số khách được ghi nhận ảnh hưởng: {item.affectedPassengersCount}</p><p>{item.isForgiven ? `Đã được miễn xử lý: ${item.forgivenReason ?? "Chưa có lý do"}` : "Chưa có quyết định miễn xử lý"}</p><Link className="text-brand-700" href={`/trips/${item.tripId}`}>Xem chuyến liên quan</Link></Card>)}
-    <div className="flex items-center gap-3"><Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Trước</Button><span>Trang {page} · {result?.total ?? 0} bản ghi</span><Button variant="secondary" disabled={!result || page * 20 >= result.total} onClick={() => setPage(page + 1)}>Sau</Button></div></div>;
 }
 function Rules() {
   const [roleFilter, setRoleFilter] = useState<ConductRole | "ALL">("ALL");
