@@ -7,7 +7,7 @@ import {
   IdCard,
   Route,
   UserCheck,
-  Users,
+  CalendarClock,
   RefreshCw,
   type LucideIcon,
 } from "lucide-react";
@@ -52,10 +52,10 @@ export function DashboardView() {
         <div className="space-y-6">
           <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line min-[420px]:grid-cols-2 xl:grid-cols-4">
             <StatTile
-              icon={Users}
-              label="Người dùng"
-              value={stats.totalUsers}
-              note={`+${formatNumber(stats.newUsersLast7Days)} trong 7 ngày gần nhất (giờ Việt Nam)`}
+              icon={CalendarClock}
+              label="Chuyến đã đăng"
+              value={stats.tripsByStatus.find(({ status }) => status === 'PUBLISHED')?.count ?? 0}
+              note="Đã đăng, chưa bắt đầu"
             />
             <StatTile
               icon={UserCheck}
@@ -65,15 +65,15 @@ export function DashboardView() {
             />
             <StatTile
               icon={Route}
-              label="Chuyến đã đăng hoặc đang chạy"
-              value={stats.activeTrips}
-              note="Theo trạng thái chuyến"
+              label="Chuyến đang chạy"
+              value={stats.tripsByStatus.find(({ status }) => status === 'IN_PROGRESS')?.count ?? 0}
+              note="Đã bắt đầu trên ứng dụng"
             />
             <StatTile
               icon={IdCard}
-              label="Hồ sơ chờ duyệt"
-              value={stats.pendingDriverVerifications + stats.pendingVehicleVerifications}
-              note="Giấy tờ tài xế và phương tiện"
+              label="Tài xế đang chờ duyệt"
+              value={stats.pendingDrivers}
+              note="Đếm theo hồ sơ tài xế"
             />
           </div>
 

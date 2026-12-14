@@ -5,14 +5,14 @@ import { useMutation, useQuery } from '@apollo/client/react';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Card, PageHeader } from '@/components/ui/misc';
+import { Card } from '@/components/ui/misc';
 import { ReceiptsChart, type ReceiptBucket } from './receipts-chart';
 
 const FEE_RATE = gql`query AdminPublishedTripFeeRate { adminSystemSettings { platformFeePercent } }`;
 
 const REPORT = gql`query AdminDriverFeeReport($period: FeePeriod!, $date: DateTime!, $driverId: ID) {
   adminDriverFeeReport(period:$period,date:$date,driverId:$driverId) { start end cash transfer other unpaid fees net topups buckets { start cash transfer other } }
-  driverFeePolicy { publishMode effectiveAt }
+  driverFeePolicy { publishMode effectiveAt walletActive }
 }`;
 const PENDING = gql`query AdminPendingDriverFeeTopups($page: Int!) {
   adminPendingDriverFeeTopups(page:$page) { id driverId amount createdAt receivingAccount { bankName accountNumber accountHolder } }
@@ -24,11 +24,14 @@ const CONFIRM = gql`mutation ConfirmFeeTopup($id: ID!, $bankReference: String!, 
   adminConfirmDriverFeeTopup(id:$id,bankReference:$bankReference,receivedAmount:$receivedAmount)
 }`;
 const POLICY = gql`mutation UpdateFeePolicy($mode: Int!) { adminSetDriverFeePolicy(mode:$mode) }`;
+const TRANSFER_LEGACY = gql`mutation TransferLegacyDriverFeeBalance($driverId: ID!, $requestId: ID!, $amount: String!, $reference: String!) {
+  adminTransferLegacyDriverFeeBalance(driverId:$driverId,requestId:$requestId,amount:$amount,reference:$reference)
+}`;
 const ADJUST = gql`mutation AdjustFeeWallet($driverId: ID!, $requestId: ID!, $amount: String!, $reason: String!) {
   adminAdjustDriverFeeWallet(driverId:$driverId,requestId:$requestId,amount:$amount,reason:$reason)
 }`;
 const periods = { day:'Ngày', week:'Tuần', month:'Tháng', quarter:'Quý' };
-const metrics = { cash:'Đã thu tiền mặt', transfer:'Đã thu VietQR', other:'Đã thu (chưa rõ phương thức)', unpaid:'Cước chưa thu', fees:'Phí đã trừ', net:'Thu nhập sau phí nền tảng', topups:'Đã nạp ví phí' };
+const metrics = { cash:'Đã thu tiền mặt', transfer:'Đã thu VietQR', other:'Đã thu (chưa rõ phương thức)', unpaid:'Cước chưa thu', fees:'Phí đã trừ', net:'Thu nhập sau phí nền tảng', topups:'Đã nạp phí' };
 const kinds: Record<string,string> = { TOP_UP:'Nạp phí', BOOKING_FEE:'Trừ phí chuyến', ADJUSTMENT:'Điều chỉnh' };
 type Report = Record<keyof typeof metrics | 'start' | 'end',string> & {buckets: ReceiptBucket[]};
 type Topup = { id:string; driverId:string; amount:string; createdAt:string; receivingAccount?: {bankName:string;accountNumber:string;accountHolder:string} | null };
@@ -45,12 +48,11 @@ export function DriverFeesView() {
   const [policyMessage,setPolicyMessage] = useState('');
   const feeRate = useQuery<{adminSystemSettings:{platformFeePercent:number}}>(FEE_RATE, {fetchPolicy:'network-only'});
   const rate = feeRate.data?.adminSystemSettings.platformFeePercent;
-  const q = useQuery<{ adminDriverFeeReport:Report; driverFeePolicy:{publishMode:number;effectiveAt?:string} }>(REPORT,{variables:{period,date:`${date}T00:00:00+07:00`,driverId:selected||null},fetchPolicy:'network-only'});
+  const q = useQuery<{ adminDriverFeeReport:Report; driverFeePolicy:{publishMode:number;effectiveAt?:string;walletActive:boolean} }>(REPORT,{variables:{period,date:`${date}T00:00:00+07:00`,driverId:selected||null},fetchPolicy:'network-only'});
   const [setPolicy,{loading:saving}] = useMutation(POLICY);
   const report = q.data?.adminDriverFeeReport;
   const policy = q.data?.driverFeePolicy;
   return <div className="space-y-4">
-    <PageHeader title="Ví phí & Báo cáo tài xế" description="Đối soát tiền nạp, theo dõi số dư phí và thu chi theo kỳ Việt Nam." />
     <Card className="space-y-2 border-brand-200 bg-brand-50 p-5">
       <h2 className="font-semibold">Tỷ lệ phí nền tảng cho chuyến đăng mới</h2>
       <p className="text-3xl font-bold">{typeof rate === 'number' && !feeRate.error ? `${new Intl.NumberFormat('vi-VN').format(rate)}%` : feeRate.loading ? 'Đang tải…' : 'Chưa tải được'}</p>
@@ -59,8 +61,8 @@ export function DriverFeesView() {
     </Card>
     <Card className="space-y-3 p-5">
       <h2 className="font-semibold">Chính sách đăng chuyến</h2>
-      <p>{policy ? policy.effectiveAt ? `Đang áp dụng chế độ ${policy.publishMode}` : 'Chưa kích hoạt thu phí' : 'Chưa tải được chính sách'}</p>
-      {[0,1].map(mode => <Button key={mode} variant="secondary" disabled={!policy || saving || Boolean(policy.effectiveAt && policy.publishMode===mode)} onClick={async () => {
+      {policy?.walletActive ? <p>Đang áp dụng ví mới: kiểm tra số dư khả dụng và phí còn nợ khi đăng chuyến. <Link className="underline" href="/settings#walletMinPublicationBalanceVnd">Xem ngưỡng số dư</Link></p> : <p>{policy ? policy.effectiveAt ? `Sổ phí cũ: đang áp dụng chế độ ${policy.publishMode}` : 'Chưa kích hoạt thu phí' : 'Chưa tải được chính sách'}</p>}
+      {!policy?.walletActive && [0,1].map(mode => <Button key={mode} variant="secondary" disabled={!policy || saving || Boolean(policy.effectiveAt && policy.publishMode===mode)} onClick={async () => {
         if (!window.confirm(!policy?.effectiveAt ? 'Kích hoạt ghi phí cho booking mới?' : 'Đổi chế độ đăng chuyến?')) return;
         setPolicyMessage('');
         try { await setPolicy({variables:{mode}}); await q.refetch(); } catch { setPolicyMessage('Chưa cập nhật được. Hãy tải lại để kiểm tra.'); }
@@ -99,7 +101,7 @@ function WalletPanel({driverId,onChange}:{driverId:string;onChange:()=>void}) {
   const q=useQuery<{adminDriverFeeWallet:Wallet}>(WALLET,{variables:{driverId,page},fetchPolicy:'network-only'});
   const [adjust,{loading}]=useMutation(ADJUST);
   const wallet=q.data?.adminDriverFeeWallet;
-  return <Card className="space-y-3 p-5"><h2 className="font-semibold">Ví phí của tài xế</h2>
+  return <Card className="space-y-3 p-5"><h2 className="font-semibold">Số dư phí cũ của tài xế</h2>
     {!wallet ? <p>{q.loading?'Đang tải…':'Chưa tải được ví tài xế.'}</p> : <>
       <p>Số dư: <strong>{vnd(wallet.balance)}</strong></p>
       {wallet.entries.map(entry=><p key={entry.id}>{dateLabel(entry.createdAt)} · {kinds[entry.kind]} · {vnd(entry.amount)} {entry.note}</p>)}
@@ -117,8 +119,47 @@ function WalletPanel({driverId,onChange}:{driverId:string;onChange:()=>void}) {
         <Button type="submit" disabled={loading}>Ghi điều chỉnh</Button>
       </form>
       {message?<p role="alert">{message}</p>:null}
+      <LegacyTransferForm driverId={driverId} onTransferred={() => void q.refetch().catch(() => {})} />
     </>}
   </Card>;
+}
+
+function LegacyTransferForm({ driverId, onTransferred }: { driverId: string; onTransferred: () => void }) {
+  const [amount, setAmount] = useState('');
+  const [reference, setReference] = useState('');
+  const [requestId, setRequestId] = useState('');
+  const [message, setMessage] = useState('');
+  const [transfer, { loading }] = useMutation(TRANSFER_LEGACY);
+
+  return <form className="space-y-2 border-t border-line pt-3" onSubmit={async (event) => {
+    event.preventDefault();
+    if (loading || !window.confirm('Đã đối chiếu khoản nạp với sao kê và kiểm tra chưa hoàn tiền? Chuyển số dư sang ví mới của tài xế?')) return;
+    const id = requestId || crypto.randomUUID();
+    setRequestId(id);
+    setMessage('');
+    try {
+      await transfer({ variables: { driverId, requestId: id, amount, reference: reference.trim() } });
+      setAmount('');
+      setReference('');
+      setRequestId('');
+      setMessage('Đã chuyển số dư sang ví mới. Tài xế có thể yêu cầu rút từ app.');
+      onTransferred();
+    } catch {
+      setMessage('Chưa xác nhận được chuyển số dư. Kiểm tra ví mới, số dư đã đối soát và mã đối soát trước khi thử lại.');
+    }
+  }}>
+    <h3 className="font-semibold">Chuyển tiền thừa đã đối soát sang ví mới</h3>
+    <p className="text-sm text-muted">Chỉ chuyển số dư còn lại từ khoản nạp đã đối chiếu với sao kê. Thao tác này không chuyển tiền ngân hàng.</p>
+    <div className="flex flex-wrap gap-2">
+      <input required pattern="[1-9][0-9]{0,11}" inputMode="numeric" aria-label="Số tiền chuyển sang ví mới"
+        placeholder="Số tiền (đ)" className={input} value={amount} disabled={loading}
+        onChange={(event) => { setAmount(event.target.value); setRequestId(''); }} />
+      <input required maxLength={100} aria-label="Mã đối soát ví phí cũ" placeholder="Mã đối soát" className={input}
+        value={reference} disabled={loading} onChange={(event) => { setReference(event.target.value); setRequestId(''); }} />
+      <Button type="submit" disabled={loading}>Chuyển sang ví mới</Button>
+    </div>
+    {message && <p role="status">{message}</p>}
+  </form>;
 }
 
 function Topups({onSelect,onConfirm}:{onSelect:(id:string)=>void;onConfirm:()=>void}) {

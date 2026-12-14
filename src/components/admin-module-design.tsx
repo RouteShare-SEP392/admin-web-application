@@ -10,7 +10,7 @@ export function AdminModuleDesign({ module }: { module: AdminModule }) {
     <PageHeader title={module.title} />
     {module.slug === "audit" ? (
       <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted">
-        <p>Phạm vi hiện có gồm quyết định xét duyệt gần nhất của mỗi hồ sơ, thao tác hỗ trợ, quyết định tuân thủ và thay đổi cấu hình đã ghi nhật ký.</p>
+        <p>Phạm vi hiện có gồm quyết định xét duyệt gần nhất của mỗi hồ sơ, thao tác hỗ trợ, báo cáo hội thoại, quy tắc và quyết định tuân thủ và thay đổi cấu hình đã ghi nhật ký.</p>
         <Link href="/trip-operations" className="font-medium text-brand-700 hover:underline">Xem lịch sử chuyến và lịch định kỳ</Link>
       </div>
     ) : null}

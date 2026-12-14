@@ -57,6 +57,7 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
     items: [
       { href: "/users", label: "Người dùng", icon: Users },
       { href: "/trips", label: "Chuyến đi", icon: Route },
+      { href: "/vehicles", label: "Quản lý phương tiện", icon: Car },
       { href: "/journey-history", label: "Lịch sử hành trình", icon: History },
       { href: "/trip-operations", label: "Lịch định kỳ & thay đổi", icon: CalendarClock },
       { href: "/operations/bookings", label: "Đặt chỗ", icon: ClipboardList },
@@ -69,7 +70,7 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
     title: "Tài chính",
     items: [
       { href: "/operations/payments", label: "Thu tiền & đối soát", icon: CreditCard },
-      { href: "/payouts", label: "Chi trả tài xế", icon: Wallet },
+      { href: "/payouts", label: "Giao dịch ví & Đối soát", icon: Wallet },
       { href: "/driver-fees", label: "Ví phí & Báo cáo tài xế", icon: Wallet },
     ],
   },

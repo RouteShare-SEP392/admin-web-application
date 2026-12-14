@@ -11,7 +11,7 @@ import { ACCOUNT_CONDUCT, CONDUCT_CATALOG, type ConductRole as Role, type Conduc
 import { formatDateTime } from "@/lib/utils";
 
 type Subject = { userId: string; name: string; role: Role; bookingId?: string };
-type Deduction = { userId: string; role: Role; tripId: string; bookingId?: string; code: string; reason: string };
+type Deduction = { expectedVersion: number; userId: string; role: Role; tripId: string; bookingId?: string; code: string; reason: string };
 type Booking = { id: string; bookingCode: string; passengerId: string; passengerName: string; status: string };
 
 const TRIP: TypedDocumentNode<{ adminTrip: { id: string; status: string; departureTime: string; driver: { id: string; fullName: string } } }, { id: string }> = gql`
@@ -102,7 +102,6 @@ function TripSubjects({ tripId, referenceBookingId }: { tripId: string; referenc
 
 function DecisionLedger({ subject, tripId, tripPublished }: { subject: Subject; tripId: string; tripPublished: boolean }) {
   const [page, setPage] = useState(1);
-  const [topic, setTopic] = useState("");
   const [code, setCode] = useState("");
   const [reason, setReason] = useState("");
   const [confirmation, setConfirmation] = useState<{ kind: "deduct" } | { kind: "reverse"; decision: Decision } | null>(null);
@@ -111,15 +110,14 @@ function DecisionLedger({ subject, tripId, tripPublished }: { subject: Subject; 
   const [refreshRequired, setRefreshRequired] = useState(false);
   const [saving, setSaving] = useState(false);
   const history = useQuery(ACCOUNT_CONDUCT, { variables: { userId: subject.userId, role: subject.role, page }, fetchPolicy: "network-only" });
-  const catalog = useQuery(CONDUCT_CATALOG);
+  const catalog = useQuery(CONDUCT_CATALOG, { fetchPolicy: "no-cache" });
   const [deduct] = useMutation(DEDUCT);
   const [reverse] = useMutation(REVERSE);
   const ledger = history.loading || history.error ? undefined : history.data?.adminAccountConduct;
   const topics = (catalog.error ? [] : catalog.data?.adminConductCatalog ?? [])
     .map((item) => ({ ...item, rules: item.rules.filter(({ role }) => role === subject.role || role === "BOTH") }))
     .filter((item) => item.rules.length > 0);
-  const rules = topics.find(({ id }) => id === topic)?.rules ?? [];
-  const rule = rules.find((item) => item.code === code);
+  const rule = topics.flatMap((item) => item.rules).find((item) => item.code === code);
   const alreadyRecorded = ledger?.items.some((item) => item.tripId === tripId && item.delta < 0);
   const canDeduct = topics.length > 0 && !catalog.loading && !!ledger && ledger.balance > 0 && !tripPublished && !alreadyRecorded && !refreshRequired;
 
@@ -130,7 +128,7 @@ function DecisionLedger({ subject, tripId, tripPublished }: { subject: Subject; 
     try {
       if (confirmation.kind === "deduct") {
         if (!canDeduct || !rule || !reason.trim()) return;
-        const result = await deduct({ variables: { input: { userId: subject.userId, role: subject.role, tripId, bookingId: subject.bookingId, code, reason: reason.trim() } } });
+        const result = await deduct({ variables: { input: { userId: subject.userId, role: subject.role, tripId, bookingId: subject.bookingId, code, expectedVersion: rule.version, reason: reason.trim() } } });
         if (!result.data?.adminDeductConduct) throw new Error();
         setCode("");
         setReason("");
@@ -176,18 +174,19 @@ function DecisionLedger({ subject, tripId, tripPublished }: { subject: Subject; 
         {alreadyRecorded ? <p className="text-sm text-muted">Tài khoản đã có quyết định cho chuyến này ở vai trò đã chọn.</p> : null}
         {ledger.balance === 0 ? <p className="text-sm text-muted">Tài khoản đã hết điểm ở vai trò này.</p> : null}
         <fieldset disabled={!canDeduct || saving} className="space-y-3">
-          <label className="block text-sm">Nhóm vi phạm
-            <select className={FIELD} value={topic} required onChange={(event) => { setTopic(event.target.value); setCode(""); }}>
-              <option value="">Chọn nhóm vi phạm</option>
-              {topics.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-            </select>
-          </label>
-          <label className="block text-sm">Mã vi phạm
-            <select className={FIELD} value={code} onChange={(event) => setCode(event.target.value)} required disabled={!topic}>
-              <option value="">Chọn mã vi phạm</option>
-              {rules.map(({ code, title, points }) => <option key={code} value={code}>{code} · {title} (−{points})</option>)}
-            </select>
-          </label>
+          <legend className="text-sm font-medium">Chọn một vi phạm</legend>
+          {topics.map(({ id, label, rules }) => (
+            <section key={id} className="space-y-2 rounded-lg border border-line p-3">
+              <h4 className="text-sm font-medium">{label}</h4>
+              {rules.map((item) => (
+                <label key={item.code} className="flex items-start gap-3 rounded-md bg-gray-50 p-3 text-sm">
+                  <input type="radio" name="conduct-rule" value={item.code} checked={code === item.code} onChange={() => setCode(item.code)} required className="mt-1" />
+                  <span className="min-w-0 flex-1 break-words"><span className="font-mono text-xs text-muted">{item.code} · </span>{item.title}</span>
+                  <span className="shrink-0 font-medium">−{item.points} điểm</span>
+                </label>
+              ))}
+            </section>
+          ))}
           {rule ? <p className="rounded-lg bg-gray-50 p-3 text-sm leading-6 text-muted"><strong>Cách xác minh: </strong>{rule.guidance}</p> : null}
           <label className="block text-sm">Lý do và căn cứ đã xác minh
             <textarea className={FIELD} rows={3} maxLength={1000} required value={reason} onChange={(event) => setReason(event.target.value)} />

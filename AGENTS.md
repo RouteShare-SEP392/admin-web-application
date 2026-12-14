@@ -19,6 +19,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Admin scope covers mobile operations; consult docs/admin-coverage.md and src/lib/admin-modules.ts for audited coverage and gaps. Do not equate a navigation entry or design-only screen with a working backend integration. Historical journey evidence is read-only; do not expose BOARD codes, tracking access, secrets or manual financial success overrides.
 
 - Admin financial operations are read-only. Use persisted finalized fares, receipt confirmations and platform fees. Driver withdrawals, payout execution and provider integration are deferred.
+- In wallet reconciliation, use the shared RouteShare transaction code and label payOS references separately. Label the available balance as current and show refunds only on journal-backed evidence.
+- Vehicle review history, vehicle trips and terminal trip records are read-only. Show expiry reasons only from recorded evidence, without inferring whether someone drove outside the app.
 - Admin verification queues use server pagination and count-only navigation badges. Load private documents on selection. Persist verification decisions and related state atomically, and reject stale decisions. Record effective system setting changes in the same transaction as the update.
 
 - Consult ../ROUTESHARE_MASTER_CONTEXT.md for recurring publication and trip-change policy. Driver/passenger flows are native mobile; this app provides ADMIN-only post-action oversight and typed policy configuration.
@@ -31,3 +33,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Require explicit target, rule and reason confirmation before recording a linked case deduction; publishing a support response does not deduct points.
 
 - In Admin Finance, RouteShare revenue is the platform fee actually collected. Show passenger payments, driver earnings, outstanding platform fees, and wallet deposits and withdrawals as separate amounts. Use recorded financial evidence and count each collected fee once.
+
+- Admin Finance shows a posting-date overview in Vietnam time and a departure-date trip report with expandable, paginated booking details. Omit overview periods with no receipts or collected fees while retaining the end-of-period outstanding amount. Keep missing values distinct from known zero values. Show wallet cash movements and payout reconciliation separately.
+
+- Admins manage conduct rules by creating, editing, deactivating and reactivating codes. Preserve historical decisions and correct points only by a reasoned reversal. Conversation reports use a single admin claim, private handling notes and a published result in the reporter's inbox. Keep enforcement separate.
