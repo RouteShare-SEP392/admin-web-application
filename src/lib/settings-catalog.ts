@@ -1,4 +1,14 @@
 export const SETTINGS_CATALOG = {
+  bookingPickupSurchargeVnd: {
+    label: "Phụ phí đón khách",
+    unit: "đ/lượt đặt",
+    group: "Giá và phí",
+    min: 0,
+    max: 2147483647,
+    effect: "Áp dụng cho đặt chỗ mới có xác nhận phụ phí. Nhập 0 để tắt. Tài xế nhận toàn bộ khi khách đã lên xe.",
+  },
+  walletMinPublicationBalanceVnd: { label: "Số dư tối thiểu để đăng chuyến", unit: "đ", group: "Giá và phí", min: 0, max: 2147483647, effect: "Áp dụng cho chính sách ví mới; không giữ tiền và không đổi chuyến đã đăng." },
+  walletMinWithdrawalVnd: { label: "Số tiền tối thiểu khi rút một phần", unit: "đ", group: "Giá và phí", min: 1, max: 2147483647, effect: "Không áp dụng khi rút toàn bộ số dư khả dụng." },
   platformFeePercent: { label: "Tỷ lệ phí nền tảng", unit: "%", group: "Giá và phí", min: 0, max: 100, step: "0.01", effect: "Áp dụng khi đăng chuyến mới, kể cả chuyến định kỳ. Không thay đổi phí của chuyến đã đăng." },
   minCostPerKm: { label: "Mức chia sẻ tối thiểu mỗi km", unit: "đ/km", group: "Giá và phí", min: 0.01, step: "any", effect: "Kiểm tra mức chia sẻ khi đăng chuyến mới; không sửa giá đã chốt." },
   maxCostPerKm: { label: "Mức chia sẻ tối đa mỗi km", unit: "đ/km", group: "Giá và phí", min: 0.01, step: "any", effect: "Phải lớn hơn hoặc bằng mức tối thiểu." },

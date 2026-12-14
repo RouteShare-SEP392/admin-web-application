@@ -29,3 +29,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Post-trip support follows existing mobile and admin UI patterns. Keep mobile intake compact and accessible, and give admins a filterable queue and case details with the evidence and handling history needed to resolve reports.
 - Show private report photos only through signed case-detail URLs issued to the assigned administrator.
 - Require explicit target, rule and reason confirmation before recording a linked case deduction; publishing a support response does not deduct points.
+
+- In Admin Finance, RouteShare revenue is the platform fee actually collected. Show passenger payments, driver earnings, outstanding platform fees, and wallet deposits and withdrawals as separate amounts. Use recorded financial evidence and count each collected fee once.
