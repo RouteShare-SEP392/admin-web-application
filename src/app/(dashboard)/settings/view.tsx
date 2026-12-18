@@ -14,7 +14,7 @@ import { formatCurrency } from "@/lib/utils";
 
 // Keep documents explicit so schema checks do not depend on evaluating UI imports.
 const fields = gql`fragment AdminSettingsFields on AppSettings {
-  platformFeePercent minCostPerKm maxCostPerKm defaultSearchRadiusMeters minDepartureLeadMinutes
+  platformFeePercent bookingPickupSurchargeVnd minCostPerKm maxCostPerKm defaultSearchRadiusMeters minDepartureLeadMinutes
   walletMinPublicationBalanceVnd walletMinWithdrawalVnd
   defaultSearchTimeWindowMinutes bestMatchRadiusMeters
   maxWaypointDistanceMeters maxStopWaitMinutes tripScheduleChangeToleranceMinutes activeUploadSeconds
@@ -23,6 +23,7 @@ const fields = gql`fragment AdminSettingsFields on AppSettings {
   tripEditCutoffMinutes repeatPassengerDiscountMaxPercent recurringPassengerPriorityMinutes
   recurringDriverCheckLocalTime recurringDriverReminderLeadMinutes recurringDriverReminderExpiryMinutes
   bookingChatSendGraceMinutes chatMessageRetentionDays
+  walletMinPublicationBalanceVnd walletMinWithdrawalVnd
 }`;
 type CurrentSettings = SettingsValues & { maxSearchRadiusMeters: number };
 const GET: TypedDocumentNode<{ adminSystemSettings: CurrentSettings }> = gql`query AdminTypedSettings { adminSystemSettings { ...AdminSettingsFields maxSearchRadiusMeters } } ${fields}`;
@@ -43,6 +44,7 @@ function SettingsForm({ initial }: { initial: CurrentSettings }) {
   const [pending, setPending] = useState<Partial<SettingsValues> | null>(null);
   const [search, setSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState(SETTINGS_CATALOG.platformFeePercent.group);
+  const [focusedAmount, setFocusedAmount] = useState<string | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>(() => Object.fromEntries(SETTING_KEYS.map((key) => [key, String(current[key])])));
   const saving = useRef(false);
   const [saved, setSaved] = useState(false);
@@ -125,10 +127,11 @@ function SettingsForm({ initial }: { initial: CurrentSettings }) {
         {visible.filter((key) => SETTINGS_CATALOG[key].group === group).map((key) => {
           const meta: { label: string; unit: string; min?: number; max?: number; step?: string; effect: string } = SETTINGS_CATALOG[key];
           const changed = draft[key].trim() === "" || (key === "recurringDriverCheckLocalTime" ? draft[key].trim() : Number(draft[key])) !== current[key];
+          const isWholeVnd = !meta.step && (meta.unit === "đ" || meta.unit === "đ/lượt đặt");
           const value = Number(draft[key]);
           const isTime = key === "recurringDriverCheckLocalTime";
           const invalid = isTime ? !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft[key]) : !draft[key].trim() || !Number.isFinite(value) || value < (meta.min ?? 0) || (meta.max !== undefined && value > meta.max) || (!meta.step && !Number.isInteger(value));
-          return <Field key={key} htmlFor={key} label={meta.label} error={changed && invalid ? isTime ? "Nhập giờ theo định dạng HH:mm." : `Nhập ${meta.step ? "số" : "số nguyên"} từ ${meta.min}${meta.max !== undefined ? ` đến ${meta.max}` : " trở lên"}.` : null}><div className="relative"><Input id={key} name={key} type={isTime ? "time" : "number"} aria-describedby={`${key}-help`} aria-invalid={changed && invalid} className={`${isTime ? "" : "pr-16"} ${changed ? "border-brand-300 bg-brand-50/30" : ""}`} min={meta.min} max={meta.max} step={isTime ? 60 : meta.step ?? "1"} value={draft[key]} onChange={(event) => { setDraft((previous) => ({ ...previous, [key]: event.target.value })); setSaved(false); setMessage(""); }} required /><span className="pointer-events-none absolute right-3 top-3 text-xs text-muted">{meta.unit}</span></div><p id={`${key}-help`} className="text-xs text-muted">{meta.effect}</p>{changed ? <p className="text-xs text-muted">Hiện tại: {current[key]} {meta.unit}</p> : null}</Field>;
+          return <Field key={key} htmlFor={key} label={meta.label} error={changed && invalid ? isTime ? "Nhập giờ theo định dạng HH:mm." : `Nhập ${meta.step ? "số" : "số nguyên"} từ ${meta.min}${meta.max !== undefined ? ` đến ${meta.max}` : " trở lên"}.` : null}><div className="relative"><Input id={key} name={key} type={isTime ? "time" : isWholeVnd ? "text" : "number"} inputMode={isWholeVnd ? "numeric" : undefined} aria-describedby={`${key}-help`} aria-invalid={changed && invalid} className={`${isTime ? "" : "pr-16"} ${changed ? "border-brand-300 bg-brand-50/30" : ""}`} min={meta.min} max={meta.max} step={isTime ? 60 : meta.step ?? "1"} value={isWholeVnd && focusedAmount !== key && draft[key] && Number.isInteger(value) ? value.toLocaleString("vi-VN") : draft[key]} onFocus={isWholeVnd ? () => setFocusedAmount(key) : undefined} onBlur={isWholeVnd ? () => setFocusedAmount(null) : undefined} onChange={(event) => { setDraft((previous) => ({ ...previous, [key]: isWholeVnd && /^\d{1,3}(\.\d{3})+$/.test(event.target.value) ? event.target.value.replace(/\./g, "") : event.target.value })); setSaved(false); setMessage(""); }} required /><span className="pointer-events-none absolute right-3 top-3 text-xs text-muted">{meta.unit}</span></div><p id={`${key}-help`} className="text-xs text-muted">{meta.effect}</p>{changed ? <p className="text-xs text-muted">Hiện tại: {isWholeVnd ? Number(current[key]).toLocaleString("vi-VN") : current[key]} {meta.unit}</p> : null}</Field>;
         })}
         {group === SETTINGS_CATALOG.defaultSearchRadiusMeters.group && visible.includes("defaultSearchRadiusMeters") ? (
           <Field htmlFor="maxSearchRadiusMeters" label="Bán kính tìm tối đa">
@@ -146,7 +149,7 @@ function SettingsForm({ initial }: { initial: CurrentSettings }) {
       <ul className="space-y-2 text-sm">{SETTING_KEYS.map((key) => {
         const next = pending[key];
         if (next === undefined) return null;
-        return <li key={key}>{SETTINGS_CATALOG[key].label}: <strong>{SETTINGS_CATALOG[key].unit === "đ/km" ? formatCurrency(Number(current[key])) : current[key]} → {SETTINGS_CATALOG[key].unit === "đ/km" ? formatCurrency(Number(next)) : next}</strong> ({SETTINGS_CATALOG[key].unit})</li>;
+        return <li key={key}>{SETTINGS_CATALOG[key].label}: <strong>{SETTINGS_CATALOG[key].unit === "đ/km" ? formatCurrency(Number(current[key])) : typeof current[key] === "number" ? Number(current[key]).toLocaleString("vi-VN") : current[key]} → {SETTINGS_CATALOG[key].unit === "đ/km" ? formatCurrency(Number(next)) : typeof next === "number" ? next.toLocaleString("vi-VN") : next}</strong> ({SETTINGS_CATALOG[key].unit})</li>;
       })}</ul>
       <p className="text-sm text-muted">Giá và phí của chuyến đã đăng không thay đổi.</p>
       <div className="flex gap-3"><Button type="button" disabled={loading || saveUncertain} onClick={() => void confirm()}>{loading ? "Đang lưu…" : "Xác nhận lưu"}</Button><Button type="button" variant="secondary" disabled={loading} onClick={() => setPending(null)}>Quay lại sửa</Button></div>
