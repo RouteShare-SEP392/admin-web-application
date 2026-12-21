@@ -21,6 +21,8 @@ flowchart LR
 
 The host reads Compose from `/etc/routeshare/admin/compose.yml`. Install reviewed changes to Compose or the deploy script on EC2 when those files change. The shared Nginx proxy serves Admin over HTTPS, and the Next.js server calls Backend GraphQL over the Docker network.
 
+Set `AI_USAGE_USD_TO_VND` in the host Compose configuration (VND per USD) to display estimated AI costs in VND. Without a configured rate, nonzero costs are shown as “Chưa quy đổi”.
+
 See the [GitHub Actions workflow](../.github/workflows/ci.yml), [Compose configuration](compose.yml) and [deploy script](deploy.sh).
 # Public map configuration
 
