@@ -53,7 +53,7 @@ Xem `/coverage` để biết phân hệ nào có API, dùng hợp đồng đề 
 | `/operations/notifications` | Inbox và giao nhận push | Thiết kế, chưa có API admin |
 | `/operations/support` | Hỗ trợ và phản ánh | Đề xuất mới, chưa có module Backend |
 | `/operations/audit` | Nhật ký quản trị | Thiết kế, chưa có kho audit tổng hợp |
-| `/ai-usage` | Sử dụng AI | `adminAssistantUsage` (ADMIN); chi phí ước tính quy đổi sang VND theo `AI_USAGE_USD_TO_VND` |
+| `/ai-usage` | Sử dụng AI | `adminVilaoUsage` (ADMIN); lịch sử và chi phí VND theo key ViLao cấu hình trong Backend |
 | `/coverage` | Phạm vi và trạng thái tích hợp | Khảo sát mã nguồn, không phải health check |
 | `/violations` | Vi phạm tài xế, tha vi phạm | Đề xuất |
 | `/payouts` | Chi trả tài xế: kiểm tra và duyệt yêu cầu rút | Bản thiết kế cục bộ, chưa nối API, không chuyển tiền |

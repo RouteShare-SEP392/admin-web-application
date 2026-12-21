@@ -3,7 +3,6 @@ services:
     image: ${ADMIN_IMAGE:?Set the published Admin image digest}
     environment:
       BACKEND_GRAPHQL_URL: http://api:3000/graphql
-      AI_USAGE_USD_TO_VND: ${AI_USAGE_USD_TO_VND:-}
     restart: unless-stopped
     networks:
       - backend
