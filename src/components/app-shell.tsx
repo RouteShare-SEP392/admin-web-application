@@ -3,6 +3,7 @@
 import { useQuery } from "@apollo/client/react";
 import {
   Car,
+  Bot,
   IdCard,
   LayoutDashboard,
   LogOut,
@@ -79,6 +80,7 @@ const NAV: { title: string | null; items: NavItem[] }[] = [
     items: [
       { href: "/operations/notifications", label: "Thông báo", icon: Bell },
       { href: "/operations/audit", label: "Nhật ký quản trị", icon: ScrollText },
+      { href: "/ai-usage", label: "Sử dụng AI", icon: Bot },
       { href: "/settings", label: "Cấu hình hệ thống", icon: Settings },
     ],
   },
