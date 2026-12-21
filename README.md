@@ -53,6 +53,7 @@ Xem `/coverage` để biết phân hệ nào có API, dùng hợp đồng đề 
 | `/operations/notifications` | Inbox và giao nhận push | Thiết kế, chưa có API admin |
 | `/operations/support` | Hỗ trợ và phản ánh | Đề xuất mới, chưa có module Backend |
 | `/operations/audit` | Nhật ký quản trị | Thiết kế, chưa có kho audit tổng hợp |
+| `/ai-usage` | Sử dụng AI | `adminVilaoUsage` (ADMIN); lịch sử và chi phí VND theo key ViLao cấu hình trong Backend |
 | `/coverage` | Phạm vi và trạng thái tích hợp | Khảo sát mã nguồn, không phải health check |
 | `/violations` | Vi phạm tài xế, tha vi phạm | Đề xuất |
 | `/payouts` | Chi trả tài xế: kiểm tra và duyệt yêu cầu rút | Bản thiết kế cục bộ, chưa nối API, không chuyển tiền |
@@ -100,6 +101,6 @@ Dùng chung bảng màu "Rêu / Chanh" và tên token với ứng dụng mobile 
 | --- | --- |
 | `npm run dev` | Chạy môi trường phát triển ở cổng 3001 |
 | `npm run build` | Build bản production |
-| `npm run start` | Chạy bản đã build ở cổng 3001 |
+| `npm run start` | Chạy bản standalone sau khi build, mặc định cổng 3001 (có thể đặt `PORT`) |
 | `npm run lint` | Kiểm tra ESLint |
 | `npm run typecheck` | Kiểm tra kiểu TypeScript |
