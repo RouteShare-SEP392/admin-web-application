@@ -27,3 +27,8 @@ assert.ok(validateSettings({ ...values, minCostPerKm: 3000 }));
 assert.ok(validateSettings({ ...values, activeStationarySeconds: 30 }));
 assert.ok(validateSettings({ ...values, activeProximityMeters: 50, activeGpsAccuracyMeters: 100 }));
 console.log(`Settings catalog checks passed: ${SETTING_KEYS.length} editable fields match Backend registry.`);
+
+assert.deepEqual(SETTING_KEYS.filter(key => SETTINGS_CATALOG[key].group === "Tìm chuyến").sort(),
+  ["bestMatchRadiusMeters", "defaultSearchRadiusMeters", "defaultSearchTimeWindowMinutes", "searchTripLimit"]);
+assert.ok(validateSettings({ ...values, searchTripLimit: 0 }));
+assert.ok(validateSettings({ ...values, searchTripLimit: 101 }));

@@ -16,17 +16,16 @@ import { formatCurrency } from "@/lib/utils";
 const fields = gql`fragment AdminSettingsFields on AppSettings {
   platformFeePercent bookingPickupSurchargeVnd minCostPerKm maxCostPerKm defaultSearchRadiusMeters minDepartureLeadMinutes
   walletMinPublicationBalanceVnd walletMinWithdrawalVnd
-  defaultSearchTimeWindowMinutes bestMatchRadiusMeters
+  defaultSearchTimeWindowMinutes bestMatchRadiusMeters searchTripLimit
   maxWaypointDistanceMeters maxStopWaitMinutes tripScheduleChangeToleranceMinutes activeUploadSeconds
   activeStationarySeconds activeViewerPollSeconds activeGpsMaxAgeSeconds activeGpsFutureSkewSeconds
   activeGpsAccuracyMeters activeProximityMeters activeOffRouteMeters activePassedPickupMeters
   tripEditCutoffMinutes repeatPassengerDiscountMaxPercent recurringPassengerPriorityMinutes
   recurringDriverCheckLocalTime recurringDriverReminderLeadMinutes recurringDriverReminderExpiryMinutes
   bookingChatSendGraceMinutes chatMessageRetentionDays
-  walletMinPublicationBalanceVnd walletMinWithdrawalVnd
 }`;
-type CurrentSettings = SettingsValues & { maxSearchRadiusMeters: number };
-const GET: TypedDocumentNode<{ adminSystemSettings: CurrentSettings }> = gql`query AdminTypedSettings { adminSystemSettings { ...AdminSettingsFields maxSearchRadiusMeters } } ${fields}`;
+type CurrentSettings = SettingsValues;
+const GET: TypedDocumentNode<{ adminSystemSettings: CurrentSettings }> = gql`query AdminTypedSettings { adminSystemSettings { ...AdminSettingsFields } } ${fields}`;
 const SAVE: TypedDocumentNode<{ updateSystemSettings: SettingsValues }, { input: Partial<SettingsValues>; expected: Partial<SettingsValues> }> = gql`mutation AdminSaveTypedSettings($input: UpdateSystemSettingsInput!, $expected: UpdateSystemSettingsInput!) { updateSystemSettings(input: $input, expected: $expected) { ...AdminSettingsFields } } ${fields}`;
 
 export function SettingsView() {
@@ -93,9 +92,8 @@ function SettingsForm({ initial }: { initial: CurrentSettings }) {
       const result = await save({ variables: { input: pending, expected } });
       const updated = result.data?.updateSystemSettings;
       if (!updated) throw new Error("Missing settings response");
-      const next = { ...updated, maxSearchRadiusMeters: current.maxSearchRadiusMeters };
-      setCurrent(next);
-      setDraft(Object.fromEntries(SETTING_KEYS.map((key) => [key, String(next[key])])));
+      setCurrent(updated);
+      setDraft(Object.fromEntries(SETTING_KEYS.map((key) => [key, String(updated[key])])));
       setPending(null);
       setSaved(true);
       setMessage("Đã lưu cấu hình.");
@@ -111,13 +109,13 @@ function SettingsForm({ initial }: { initial: CurrentSettings }) {
   const groups = [...new Set(SETTING_KEYS.map((key) => SETTINGS_CATALOG[key].group))];
   const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").toLowerCase();
   const term = normalize(search.trim());
-  const visible = SETTING_KEYS.filter((key) => (!term ? SETTINGS_CATALOG[key].group === groupFilter : normalize(`${SETTINGS_CATALOG[key].label} ${key} ${SETTINGS_CATALOG[key].effect}${key === "defaultSearchRadiusMeters" ? " Bán kính tìm tối đa maxSearchRadiusMeters" : ""}`).includes(term)));
-  const groupIcons = [Banknote, CalendarClock, LocateFixed, CalendarClock, SlidersHorizontal];
+  const visible = SETTING_KEYS.filter((key) => (!term ? SETTINGS_CATALOG[key].group === groupFilter : normalize(`${SETTINGS_CATALOG[key].label} ${key} ${SETTINGS_CATALOG[key].effect}`).includes(term)));
+  const groupIcons = new Map([["Giá và phí", Banknote], ["Tìm chuyến", Search], ["Lịch trình", CalendarClock], ["Vị trí chuyến đang chạy", LocateFixed], ["Chuyến định kỳ", CalendarClock]]);
   return <form onSubmit={preview} noValidate className="rs-settings-layout grid items-start gap-4 pb-24 lg:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
     <aside className="space-y-3 lg:sticky lg:top-20">
       <div className="relative"><Search aria-hidden className="pointer-events-none absolute left-3 top-3 size-4 text-subtle" /><Input aria-label="Tìm tham số" placeholder="Tìm cấu hình…" className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
       <nav aria-label="Nhóm cấu hình" className="flex flex-wrap gap-1 lg:flex-col">
-        {groups.map((group, index) => { const Icon = groupIcons[index] ?? SlidersHorizontal; const count = SETTING_KEYS.filter((key) => SETTINGS_CATALOG[key].group === group && (draft[key].trim() === "" || (key === "recurringDriverCheckLocalTime" ? draft[key].trim() : Number(draft[key])) !== current[key])).length; return <button key={group} type="button" aria-current={!term && groupFilter === group ? "true" : undefined} onClick={() => { setGroupFilter(group); setSearch(""); }} className={`rs-settings-tab flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm ${!term && groupFilter === group ? "bg-white font-semibold text-brand-800 shadow-sm ring-1 ring-line" : "text-muted hover:bg-white/70 hover:text-ink"}`}><Icon className="size-4 shrink-0" aria-hidden /><span className="flex-1">{index === 2 ? "Vị trí & GPS" : group}</span>{count ? <span className="size-5 rounded-full bg-brand-50 text-center text-xs leading-5 text-brand-700">{count}</span> : <ChevronRight className="hidden size-3.5 lg:block" aria-hidden />}</button>; })}
+        {groups.map((group) => { const Icon = groupIcons.get(group) ?? SlidersHorizontal; const count = SETTING_KEYS.filter((key) => SETTINGS_CATALOG[key].group === group && (draft[key].trim() === "" || (key === "recurringDriverCheckLocalTime" ? draft[key].trim() : Number(draft[key])) !== current[key])).length; return <button key={group} type="button" aria-current={!term && groupFilter === group ? "true" : undefined} onClick={() => { setGroupFilter(group); setSearch(""); }} className={`rs-settings-tab flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm ${!term && groupFilter === group ? "bg-white font-semibold text-brand-800 shadow-sm ring-1 ring-line" : "text-muted hover:bg-white/70 hover:text-ink"}`}><Icon className="size-4 shrink-0" aria-hidden /><span className="flex-1">{group === "Vị trí chuyến đang chạy" ? "Vị trí & GPS" : group}</span>{count ? <span className="size-5 rounded-full bg-brand-50 text-center text-xs leading-5 text-brand-700">{count}</span> : <ChevronRight className="hidden size-3.5 lg:block" aria-hidden />}</button>; })}
       </nav>
       <p className="hidden px-3 text-xs text-subtle lg:block">{SETTING_KEYS.length} tham số hệ thống</p>
     </aside>
@@ -133,15 +131,6 @@ function SettingsForm({ initial }: { initial: CurrentSettings }) {
           const invalid = isTime ? !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft[key]) : !draft[key].trim() || !Number.isFinite(value) || value < (meta.min ?? 0) || (meta.max !== undefined && value > meta.max) || (!meta.step && !Number.isInteger(value));
           return <Field key={key} htmlFor={key} label={meta.label} error={changed && invalid ? isTime ? "Nhập giờ theo định dạng HH:mm." : `Nhập ${meta.step ? "số" : "số nguyên"} từ ${meta.min}${meta.max !== undefined ? ` đến ${meta.max}` : " trở lên"}.` : null}><div className="relative"><Input id={key} name={key} type={isTime ? "time" : isWholeVnd ? "text" : "number"} inputMode={isWholeVnd ? "numeric" : undefined} aria-describedby={`${key}-help`} aria-invalid={changed && invalid} className={`${isTime ? "" : "pr-16"} ${changed ? "border-brand-300 bg-brand-50/30" : ""}`} min={meta.min} max={meta.max} step={isTime ? 60 : meta.step ?? "1"} value={isWholeVnd && focusedAmount !== key && draft[key] && Number.isInteger(value) ? value.toLocaleString("vi-VN") : draft[key]} onFocus={isWholeVnd ? () => setFocusedAmount(key) : undefined} onBlur={isWholeVnd ? () => setFocusedAmount(null) : undefined} onChange={(event) => { setDraft((previous) => ({ ...previous, [key]: isWholeVnd && /^\d{1,3}(\.\d{3})+$/.test(event.target.value) ? event.target.value.replace(/\./g, "") : event.target.value })); setSaved(false); setMessage(""); }} required /><span className="pointer-events-none absolute right-3 top-3 text-xs text-muted">{meta.unit}</span></div><p id={`${key}-help`} className="text-xs text-muted">{meta.effect}</p>{changed ? <p className="text-xs text-muted">Hiện tại: {isWholeVnd ? Number(current[key]).toLocaleString("vi-VN") : current[key]} {meta.unit}</p> : null}</Field>;
         })}
-        {group === SETTINGS_CATALOG.defaultSearchRadiusMeters.group && visible.includes("defaultSearchRadiusMeters") ? (
-          <Field htmlFor="maxSearchRadiusMeters" label="Bán kính tìm tối đa">
-            <div className="relative">
-              <Input id="maxSearchRadiusMeters" disabled value={current.maxSearchRadiusMeters} aria-describedby="max-search-radius-help" className="pr-16" />
-              <span className="pointer-events-none absolute right-3 top-3 text-xs text-muted">m</span>
-            </div>
-            <p id="max-search-radius-help" className="text-xs text-muted">Giới hạn cố định của hệ thống.</p>
-          </Field>
-        ) : null}
       </div></Card>)}
       {!visible.length ? <Card className="p-6 text-sm">Không tìm thấy tham số phù hợp.</Card> : null}
     </fieldset>
