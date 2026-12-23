@@ -17,6 +17,8 @@ const rules = registry.exports.SETTINGS_REGISTRY;
 assert.deepEqual([...SETTING_KEYS].sort(), Object.keys(rules).sort());
 const values = Object.fromEntries(SETTING_KEYS.map((key) => [key, rules[key].defaultValue]));
 assert.equal(validateSettings(values), null);
+assert.equal(validateSettings({ ...values, maxWaypointDistanceMeters: 0 }), null);
+assert.ok(validateSettings({ ...values, maxWaypointDistanceMeters: 99 }));
 for (const key of SETTING_KEYS) {
   assert.ok(validateSettings({ ...values, [key]: NaN }));
   assert.ok(validateSettings({ ...values, [key]: -1 }));
@@ -26,9 +28,9 @@ assert.ok(validateSettings({ ...values, platformFeePercent: 10.123 }));
 assert.ok(validateSettings({ ...values, minCostPerKm: 3000 }));
 assert.ok(validateSettings({ ...values, activeStationarySeconds: 30 }));
 assert.ok(validateSettings({ ...values, activeProximityMeters: 50, activeGpsAccuracyMeters: 100 }));
-console.log(`Settings catalog checks passed: ${SETTING_KEYS.length} editable fields match Backend registry.`);
 
 assert.deepEqual(SETTING_KEYS.filter(key => SETTINGS_CATALOG[key].group === "Tìm chuyến").sort(),
   ["bestMatchRadiusMeters", "defaultSearchRadiusMeters", "defaultSearchTimeWindowMinutes", "searchTripLimit"]);
 assert.ok(validateSettings({ ...values, searchTripLimit: 0 }));
 assert.ok(validateSettings({ ...values, searchTripLimit: 101 }));
+console.log(`Settings catalog checks passed: ${SETTING_KEYS.length} editable fields match Backend registry.`);

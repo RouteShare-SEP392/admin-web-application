@@ -17,7 +17,7 @@ export const SETTINGS_CATALOG = {
   bestMatchRadiusMeters: { label: "Bán kính ưu tiên chuyến phù hợp", unit: "m", group: "Tìm chuyến", min: 500, max: 5000, effect: "Cả điểm đón và điểm trả phải cách tuyến không quá ngưỡng này để có nhãn Phù hợp nhất. Không mở rộng bán kính tìm." },
   searchTripLimit: { label: "Số chuyến tối đa trả về", unit: "chuyến", group: "Tìm chuyến", min: 1, max: 100, effect: "Giới hạn số chuyến phù hợp trong mỗi lần tìm kiếm." },
   minDepartureLeadMinutes: { label: "Thời gian tối thiểu trước khởi hành", unit: "phút", group: "Lịch trình", min: 1, max: 1440, effect: "Kiểm tra đăng chuyến mới; không dời lịch chuyến hiện có." },
-  maxWaypointDistanceMeters: { label: "Khoảng cách điểm nghỉ tối đa", unit: "m", group: "Lịch trình", min: 100, max: 5000, effect: "Kiểm tra điểm nghỉ so với tuyến gốc khi xem trước/đăng chuyến." },
+  maxWaypointDistanceMeters: { label: "Khoảng cách điểm dừng tối đa", unit: "m", group: "Lịch trình", min: 100, max: 5000, effect: "Nhập 0 để bỏ giới hạn khoảng cách. Nhập 100–5.000 m để giới hạn theo tuyến gốc." },
   maxStopWaitMinutes: { label: "Thời gian dừng tối đa", unit: "phút", group: "Lịch trình", min: 1, max: 1440, effect: "Giới hạn cho lịch dừng mới; giữ nguyên lịch đã lưu." },
   tripScheduleChangeToleranceMinutes: { label: "Ngưỡng thay đổi giờ khởi hành", unit: "phút", group: "Lịch trình", min: 0, max: 2147483647, effect: "Backend đánh giá tác động khi sửa giờ; không tự hủy hoặc sửa chuyến." },
   activeUploadSeconds: { label: "Chu kỳ gửi vị trí", unit: "giây", group: "Vị trí chuyến đang chạy", min: 5, max: 60, effect: "Mobile sử dụng khi đồng bộ cấu hình theo dõi; không phải định vị nền." },
@@ -49,7 +49,7 @@ export function validateSettings(values: SettingsValues): string | null {
     }
     const rule: { min: number; max?: number; step?: string } = SETTINGS_CATALOG[key];
     const value = values[key];
-    if (!Number.isFinite(value) || value < rule.min || (rule.max !== undefined && value > rule.max) || (!rule.step && !Number.isInteger(value))) return `${SETTINGS_CATALOG[key].label}: giá trị ngoài giới hạn cho phép.`;
+    if (!Number.isFinite(value) || (value < rule.min && !(key === "maxWaypointDistanceMeters" && value === 0)) || (rule.max !== undefined && value > rule.max) || (!rule.step && !Number.isInteger(value))) return `${SETTINGS_CATALOG[key].label}: giá trị ngoài giới hạn cho phép.`;
   }
   if (Math.abs(values.platformFeePercent * 100 - Math.round(values.platformFeePercent * 100)) > 1e-7) return "Phí nền tảng chỉ được có tối đa hai chữ số thập phân.";
   if (values.minCostPerKm > values.maxCostPerKm) return "Mức chia sẻ tối thiểu không được lớn hơn tối đa.";
