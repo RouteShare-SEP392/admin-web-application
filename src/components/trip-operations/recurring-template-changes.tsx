@@ -66,7 +66,7 @@ function RevisionDetails({ label, revision }: { label: string; revision: Revisio
         <p>{revision.trip.totalSeatsOffered} ghế · {formatCurrency(revision.trip.costPerKm)}/km</p>
         <p>{revision.trip.isInstantBooking ? "Duyệt đặt chỗ tự động" : "Duyệt đặt chỗ thủ công"}</p>
         <p>{revision.publicationMode === "AUTOMATIC" ? "Đăng tự động" : revision.publicationMode === "REMINDER_ONLY" ? "Chỉ nhắc đăng" : "Chưa ghi nhận chế độ đăng"}</p>
-        {revision.restStopNames?.length ? <p>Điểm nghỉ · {revision.restStopNames.join(", ")}</p> : null}
+        {revision.restStopNames?.length ? <p>Điểm dừng · {revision.restStopNames.join(", ")}</p> : null}
       </> : <p className="text-muted">Chưa có phiên bản trước.</p>}
     </section>
   );
