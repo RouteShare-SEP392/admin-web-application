@@ -16,7 +16,7 @@ import { formatCurrency } from "@/lib/utils";
 const fields = gql`fragment AdminSettingsFields on AppSettings {
   platformFeePercent bookingPickupSurchargeVnd minCostPerKm maxCostPerKm defaultSearchRadiusMeters minDepartureLeadMinutes
   walletMinPublicationBalanceVnd walletMinWithdrawalVnd
-  defaultSearchTimeWindowMinutes bestMatchRadiusMeters searchTripLimit
+  defaultSearchTimeWindowMinutes bestMatchRadiusMeters searchTripLimit meetingStopSuggestionLimit
   maxWaypointDistanceMeters maxStopWaitMinutes tripScheduleChangeToleranceMinutes activeUploadSeconds
   activeStationarySeconds activeViewerPollSeconds activeGpsMaxAgeSeconds activeGpsFutureSkewSeconds
   activeGpsAccuracyMeters activeProximityMeters activeOffRouteMeters activePassedPickupMeters

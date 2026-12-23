@@ -39,3 +39,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Admins manage conduct rules by creating, editing, deactivating and reactivating codes. Preserve historical decisions and correct points only by a reasoned reversal. Conversation reports use a single admin claim, private handling notes and a published result in the reporter's inbox. Keep enforcement separate.
 
 - Only the default search radius, pickup time window, best-match radius and trip result limit are editable matching settings. Keep technical limits in Backend/src/core/route-matching.config.ts, including the 5 km ceiling.
+
+## Planned meeting choices and stop handling
+
+- Admin controls meetingStopSuggestionLimit (integer 1–6, default 3) in system_settings under trip.search_meeting_stop_suggestion_limit. It limits initial suggestions per end only.
