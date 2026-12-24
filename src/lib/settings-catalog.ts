@@ -15,6 +15,7 @@ export const SETTINGS_CATALOG = {
   defaultSearchRadiusMeters: { label: "Bán kính tìm mặc định", unit: "m", group: "Tìm chuyến", min: 500, max: 5000, effect: "Dùng khi yêu cầu tìm kiếm không chỉ định bán kính; trần an toàn cố định 5.000 m." },
   defaultSearchTimeWindowMinutes: { label: "Khoảng thời gian tìm chuyến", unit: "phút", group: "Tìm chuyến", min: 15, max: 360, effect: "Tìm trong khoảng trước và sau giờ đã chọn; không đổi giờ đón của đặt chỗ đã có." },
   bestMatchRadiusMeters: { label: "Bán kính ưu tiên chuyến phù hợp", unit: "m", group: "Tìm chuyến", min: 500, max: 5000, effect: "Cả điểm đón và điểm trả phải cách tuyến không quá ngưỡng này để có nhãn Phù hợp nhất. Không mở rộng bán kính tìm." },
+  meetingStopSuggestionLimit: { label: "Số điểm hẹn gợi ý mỗi đầu", unit: "điểm", group: "Tìm chuyến", min: 1, max: 6, effect: "Gồm điểm đang chọn. Khách có thể xem tất cả điểm hợp lệ." },
   searchTripLimit: { label: "Số chuyến tối đa trả về", unit: "chuyến", group: "Tìm chuyến", min: 1, max: 100, effect: "Giới hạn số chuyến phù hợp trong mỗi lần tìm kiếm." },
   minDepartureLeadMinutes: { label: "Thời gian tối thiểu trước khởi hành", unit: "phút", group: "Lịch trình", min: 1, max: 1440, effect: "Kiểm tra đăng chuyến mới; không dời lịch chuyến hiện có." },
   maxWaypointDistanceMeters: { label: "Khoảng cách điểm dừng tối đa", unit: "m", group: "Lịch trình", min: 100, max: 5000, effect: "Nhập 0 để bỏ giới hạn khoảng cách. Nhập 100–5.000 m để giới hạn theo tuyến gốc." },
