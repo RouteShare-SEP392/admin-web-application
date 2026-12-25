@@ -1,105 +1,149 @@
 # RouteShare Admin Web
 
-Trang quản trị của RouteShare, nền tảng đi chung xe chia sẻ chi phí. Dành cho đội vận hành: xét duyệt tài xế và phương tiện, quản lý người dùng, giám sát chuyến đi, xử lý vi phạm và chỉnh tham số hệ thống.
+Two reviewers open the same driver's application. One approves it while the other is still reading the documents. What should happen when the second reviewer submits a rejection?
 
-Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Apollo Client 4.
+RouteShare's operations console has to answer that question across verification, support, finance and configuration. The browser presents evidence and a proposed action. The [Backend](https://github.com/RouteShare-SEP392/Backend) checks the administrator's authority and the current record before committing a decision. A conflict means the reviewer needs fresh evidence.
 
-## Chạy thử
+[Local setup](#local-setup) · [Request flow](#request-flow) · [Operational workflows](#operational-workflows) · [API contracts](#checking-the-api-contract) · [Troubleshooting](#troubleshooting)
 
-```bash
-npm install
+## Local setup
+
+Use Node.js 22, npm and a running RouteShare Backend. The web application uses Next.js App Router, TypeScript and Apollo Client. Its default development port is 3001.
+
+```sh
+npm ci
 cp .env.example .env.local
+```
+
+Copy the file only on first setup. Configure the runtime before launching the development server.
+
+| Setting | Interpretation |
+| --- | --- |
+| `BACKEND_GRAPHQL_URL` | Server-side GraphQL endpoint, default `http://localhost:3000/graphql`. Inside a container, use an address reachable from the Next.js process. |
+| `NEXT_PUBLIC_GOONG_MAPTILES_KEY` | Public key for map tiles. Keep the server-side Directions and Places credentials out of the web bundle. |
+| `NEXT_PUBLIC_API_MOCK` | Legacy configuration. [Runtime mode](src/lib/mock-mode.ts) resolves to off. This value cannot activate a demo login or substitute records. |
+
+```sh
 npm run dev
 ```
 
-Mở http://localhost:3001. Admin web chạy ở cổng 3001 vì backend mặc định dùng cổng 3000.
+Open [the local login screen](http://localhost:3001/login) and sign in with an active administrator account issued for your environment. Use a development account and test records when exercising mutations. No database credentials belong in this repository's browser configuration.
 
-Với cấu hình mặc định (`NEXT_PUBLIC_API_MOCK=all`) không cần chạy backend. Đăng nhập bằng tài khoản mẫu:
+## Request flow
 
-- Tài khoản: `admin@routeshare.vn`
-- Mật khẩu: `Admin@123`
+```mermaid
+sequenceDiagram
+  participant U as Browser
+  participant W as Next.js route handlers
+  participant B as NestJS GraphQL
+  U->>W: POST /api/auth/login
+  W->>B: Authenticate credentials
+  B-->>W: Access token, role and status
+  W-->>U: Set HttpOnly session cookie
+  U->>W: POST /api/graphql with cookie
+  W->>B: Forward operation with Bearer token
+  B-->>W: Authorized data or GraphQL errors
+  W-->>U: Response or expired session
+```
 
-## Chế độ dữ liệu mẫu
+The route handlers form a **Backend for Frontend**. They translate browser session handling into the API's bearer-token contract.
 
-Biến `NEXT_PUBLIC_API_MOCK` trong `.env.local` quyết định dữ liệu lấy từ đâu. Đổi giá trị xong cần khởi động lại `npm run dev`.
+- [Login](src/app/api/auth/login/route.ts) checks for an active `ADMIN` before setting an HttpOnly, SameSite=Lax cookie. Production enables the Secure flag.
+- The [GraphQL gateway](src/app/api/graphql/route.ts) reads the cookie, rejects missing or legacy mock sessions, attaches the bearer token and uses `cache: "no-store"` for the upstream request. Backend must still authorize each resource and mutation.
+- [Apollo setup](src/lib/apollo.tsx) uses an in-memory cache. A 401 triggers a full navigation to login, clearing the previous page's in-memory state. A cached list can still become stale while a user reads it.
+- The [logout handler](src/app/api/auth/logout/route.ts) closes the browser session. Avoid storing raw tokens in client state, logs or support screenshots.
 
-| Giá trị | Hành vi |
-| --- | --- |
-| `all` | Mọi thao tác, kể cả đăng nhập, chạy trên dữ liệu mẫu. |
-| `missing` | API backend đã có thì gọi thật, API chưa có thì dùng dữ liệu mẫu. |
-| `off` | Mọi thao tác gọi backend. |
+**Two caches, two purposes.** Disabling Next.js response caching prevents reuse of a private upstream response across requests. Apollo can still serve data within the current browser session. A reviewer making an irreversible decision needs the latest authorized detail.
 
-Ở chế độ `missing` và `off` cần backend đang chạy tại `BACKEND_GRAPHQL_URL` và một tài khoản có `role = ADMIN`.
+## Operational workflows
 
-Dữ liệu mẫu nằm trong bộ nhớ của server Next.js. Thao tác duyệt, khoá, huỷ có thay đổi dữ liệu trong phiên chạy; khởi động lại server thì trở về ban đầu.
-
-## Các trang
-
-Xem `/coverage` để biết phân hệ nào có API, dùng hợp đồng đề xuất hoặc chỉ mới thiết kế. Khảo sát chi tiết và thứ tự triển khai nằm ở [docs/admin-coverage.md](docs/admin-coverage.md).
-
-| Đường dẫn | Trang | API |
+| Area | What an operator can investigate | Important distinction |
 | --- | --- | --- |
-| `/login` | Đăng nhập | Backend đã có (`signIn`) |
-| `/` | Tổng quan | Đề xuất |
-| `/verifications/drivers` | Duyệt CCCD và GPLX | Backend đã có |
-| `/verifications/vehicles` | Duyệt giấy đăng ký xe | Backend đã có |
-| `/users`, `/users/[id]` | Người dùng, khoá và mở khoá | Đề xuất |
-| `/trips`, `/trips/[id]` | Chuyến đi, huỷ chuyến | Đề xuất |
-| `/journey-history` | Lịch sử hoàn thành / hủy / hết hạn | Dùng hợp đồng chuyến đề xuất |
-| `/trip-operations` | Lịch định kỳ và thay đổi chuyến | Một phần đã có Backend |
-| `/operations/bookings` | Đặt chỗ và mốc hành trình | Thiết kế, chưa có API admin |
-| `/operations/payments` | Thu tiền, đối soát và khoản phải trả | Thiết kế, chưa có API admin |
-| `/operations/reviews` | Đánh giá hai chiều | Thiết kế, chưa có API admin |
-| `/operations/notifications` | Inbox và giao nhận push | Thiết kế, chưa có API admin |
-| `/operations/support` | Hỗ trợ và phản ánh | Đề xuất mới, chưa có module Backend |
-| `/operations/audit` | Nhật ký quản trị | Thiết kế, chưa có kho audit tổng hợp |
-| `/coverage` | Phạm vi và trạng thái tích hợp | Khảo sát mã nguồn, không phải health check |
-| `/violations` | Vi phạm tài xế, tha vi phạm | Đề xuất |
-| `/payouts` | Chi trả tài xế: kiểm tra và duyệt yêu cầu rút | Bản thiết kế cục bộ, chưa nối API, không chuyển tiền |
-| `/settings` | Cấu hình hệ thống | Đề xuất |
+| Users and vehicles | Account state, ownership, verification details and conduct history | An account and a driver profile have separate eligibility rules. |
+| Verification | Pending driver and vehicle submissions, documents and review outcomes | A badge count cannot establish that a selected submission is still pending. |
+| Trips and bookings | Published route, passenger interval, booking status and saved journey events | Offered seats and remaining capacity on a segment answer different questions. |
+| Recurring trips | Template history, change evidence and dated occurrences | Editing a template and changing a published trip have different scopes. |
+| Support | Case ownership, classification, evidence and resolution | A cancellation alone does not establish responsibility. |
+| Finance | Finalized fares, confirmed receipts, fee balances and top-up reconciliation | A passenger payment and a driver fee payment have different ledgers. |
+| Settings | Typed policy values and proposed changes | A new policy should not rewrite a previously finalized charge. |
 
-Trang dùng dữ liệu mẫu có nhãn "Dữ liệu mẫu" cạnh tiêu đề.
+The [coverage inventory](docs/admin-coverage.md), [module registry](src/lib/admin-modules.ts) and [workflow audit](docs/workflow-audit.md) help distinguish available operations from proposed screens. A navigation entry alone is insufficient evidence of a working write path.
 
-Màn `/payouts` mặc định không hiện dữ liệu giả. Bấm **Xem và thử luồng mẫu** để kiểm tra thiết kế duyệt/từ chối; mọi thao tác chỉ ở bộ nhớ trình duyệt, không gọi API chi ở bất kỳ chế độ mock nào. Xem [yêu cầu tích hợp chi tài xế](docs/driver-payouts.md).
+### 1. Reviewing a submission without exposing the entire queue
 
-## Hợp đồng API cho backend
+The [driver review screen](src/app/%28dashboard%29/verifications/drivers/view.tsx) loads a queue and requests the selected detail separately. It skips the detail operation until there is a selection. The review action checks the selected identity against the active record. This avoids carrying one person's decision dialog onto another person's documents.
 
-Các API "Đề xuất" là những query và mutation backend chưa có. Tên, tham số và kiểu trả về được định nghĩa tại `PROPOSED_SDL` trong [src/server/mock/schema.ts](src/server/mock/schema.ts). Backend triển khai đúng hợp đồng này thì admin web chuyển sang API thật bằng cách đặt `NEXT_PUBLIC_API_MOCK=off`, không phải sửa trang nào.
+When two reviewers act on the same record, a stale decision can return a conflict. Reload the current state before making another decision. The server-side check protects against a second browser even when both users saw an enabled button.
 
-Hai việc backend cần làm ngoài 12 API trong hợp đồng:
+Use [the document viewer](src/components/verification-document-viewer.tsx) for authorized inspection. Treat signed media URLs as temporary access credentials. Do not paste them into issue trackers or export them into public reports.
 
-- Chặn đăng nhập với tài khoản có `status = SUSPENDED`, nếu không thao tác khoá tài khoản không có tác dụng.
-- Có cách tạo tài khoản quản trị đầu tiên (script seed hoặc cập nhật `role` trong cơ sở dữ liệu).
+### 2. Updating policy with optimistic concurrency
 
-## Kiến trúc
+The [settings screen](src/app/%28dashboard%29/settings/view.tsx) separates the loaded snapshot, editable draft and pending changes. It validates values with the [settings catalog](src/lib/settings-catalog.ts) and sends only changed fields together with their expected previous values.
 
-Trình duyệt không gọi thẳng backend. Mọi request đi qua server Next.js:
+Consider an illustrative pickup surcharge edit. The amounts below are examples rather than deployment defaults.
 
-- `POST /api/auth/login` gọi `signIn` của backend, kiểm tra `role = ADMIN`, rồi lưu JWT vào cookie `httpOnly`. JavaScript phía trình duyệt không đọc được token.
-- `POST /api/graphql` đọc JWT từ cookie, gắn vào header `Authorization` và chuyển tiếp sang backend, hoặc trả dữ liệu mẫu tuỳ chế độ mock.
-- `src/proxy.ts` chuyển người chưa đăng nhập về `/login`.
+| Step | Reviewer A | Reviewer B |
+| --- | --- | --- |
+| Read | Sees 2,000 VND | Sees 2,000 VND |
+| Edit | Saves 2,500 VND | Drafts 3,000 VND |
+| Confirm | Receives the updated snapshot | Submits an expected value of 2,000 VND |
+| Reconcile | Continues with 2,500 VND | Reloads after a stale-value conflict and reviews the current policy |
 
+This is a **compare-and-set** approach. Sending only the intended changes also avoids replacing unrelated settings with old form values. A lost response leaves the result uncertain. The UI blocks another save until the administrator reloads and reconciles the persisted values.
+
+See the [Backend settings catalog](https://github.com/RouteShare-SEP392/Backend/blob/main/docs/system-settings-catalog.md) for validation, defaults and policy ownership.
+
+### 3. Reconstructing a trip
+
+A driver published A → B → C. A passenger booked B → C. A support case asks why their distance differs from the driver's.
+
+1. Identify the dated trip and booking, then compare the passenger's accepted endpoints with the full driver itinerary.
+2. Inspect scheduled times separately from recorded boarding and alighting. A planned stop time cannot prove a passenger was onboard.
+3. Compare the finalized booking charge with the payment record and collection status.
+4. Check relevant change or support evidence before drawing a conclusion.
+
+The [saved-route decoder](src/lib/saved-route.ts) reads persisted precision-5 geometry and validates coordinate bounds. Missing or malformed geometry stays unavailable. Calling Directions today could produce a different road alignment and misrepresent the historical trip. The historical view does not need live passenger GPS or boarding codes.
+
+### 4. Reconciling money
+
+Read the records in order. An estimate explains what the passenger reviewed. A finalized fare establishes an obligation. A receipt establishes collection. The driver fee account records a separate obligation to the platform.
+
+For a driver top-up, confirm the actual bank receipt before recording credit. Keep adjustments attributable and review their ledger evidence. A provider accepting a request does not establish the final bank result. Consult the [payout notes](docs/driver-payouts.md) before treating any preview as executable settlement.
+
+## Checking the API contract
+
+```sh
+npm run typecheck
+npm run lint
+npm run check:contracts
+npm run build
 ```
-src/
-  app/
-    (dashboard)/   các trang sau đăng nhập, mỗi trang gồm page.tsx và view.tsx
-    api/           đăng nhập, đăng xuất, cổng GraphQL
-    login/
-  components/      khung trang và component dùng chung (ui/)
-  lib/             kiểu dữ liệu, câu truy vấn GraphQL, nhãn tiếng Việt, định dạng
-  server/mock/     schema, dữ liệu và resolver của lớp mock
+
+The [contract checker](scripts/check-api-contracts.mjs) extracts GraphQL operations and validates them against `../Backend/src/schema.gql` by default. With a different checkout layout, supply the schema explicitly.
+
+```sh
+npm run check:contracts -- /path/to/Backend/src/schema.gql
 ```
 
-## Bảng màu
+This static check can catch a removed field or incompatible argument type without executing a mutation. It cannot establish runtime permissions, database migration status or the correctness of an audit entry.
 
-Dùng chung bảng màu "Rêu / Chanh" và tên token với ứng dụng mobile (`brand-*`, `accent`, `ink`, `muted`, `canvas`), khai báo trong [src/app/globals.css](src/app/globals.css). Màu trạng thái dùng thống nhất: vàng hổ phách cho chờ xử lý, xanh ngọc cho tốt, đỏ cho xấu, xanh dương cho đang diễn ra, xám cho trung tính.
+For a release involving new fields, validate against the target Backend schema, release the compatible Backend first, then deploy Admin Web. Use the [deployment guide](deploy/README.md) for container publishing, SSM and rollback.
 
-## Lệnh
+## Adding an administrative operation
 
-| Lệnh | Tác dụng |
+Start from an operator question such as “Which record proves this charge was collected?” Identify the persisted source and the permission required to read it. Then define the smallest queue projection and load sensitive details on selection. Keep the view useful when a record has no receipt.
+
+For a write, document the allowed prior state, actor, audit evidence and behavior after a timeout. Add the GraphQL document and run the contract check. Exercise the same decision from two sessions before treating a disabled submit button as adequate concurrency protection.
+
+## Troubleshooting
+
+| Symptom | Check first |
 | --- | --- |
-| `npm run dev` | Chạy môi trường phát triển ở cổng 3001 |
-| `npm run build` | Build bản production |
-| `npm run start` | Chạy bản đã build ở cổng 3001 |
-| `npm run lint` | Kiểm tra ESLint |
-| `npm run typecheck` | Kiểm tra kiểu TypeScript |
+| Login rejected with 403 | Confirm both the role and active account status in the intended environment. |
+| Dashboard returns to login | Check session expiry, cookie transport and Backend authentication. Production Secure cookies require HTTPS. |
+| Gateway returns 502 | Check the URL from the Next.js runtime and confirm the upstream response is valid GraphQL JSON. |
+| Save reports a conflict or unknown result | Reload the authoritative record, compare it with the draft and review audit evidence before retrying. |
+| Historical map is empty | Distinguish a tile configuration problem from unavailable saved geometry. |
+
+**Review checklist.** Test two concurrent reviewers, an expired session, an empty queue and a failed detail request. Verify that the UI never reports success for an unconfirmed mutation and that a previous selection's private evidence disappears when the active record changes.
