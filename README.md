@@ -65,6 +65,7 @@ The route handlers form a **Backend for Frontend**. They translate browser sessi
 | Recurring trips | Template history, change evidence and dated occurrences | Editing a template and changing a published trip have different scopes. |
 | Support | Case ownership, classification, evidence and resolution | A cancellation alone does not establish responsibility. |
 | Finance | Finalized fares, confirmed receipts, fee balances and top-up reconciliation | A passenger payment and a driver fee payment have different ledgers. |
+| AI usage | ViLao request history and VND cost for the key configured in Backend | Figures cover that consumer key only and need the Backend `adminVilaoUsage` query. |
 | Settings | Typed policy values and proposed changes | A new policy should not rewrite a previously finalized charge. |
 
 The [coverage inventory](docs/admin-coverage.md), [module registry](src/lib/admin-modules.ts) and [workflow audit](docs/workflow-audit.md) help distinguish available operations from proposed screens. A navigation entry alone is insufficient evidence of a working write path.
@@ -125,6 +126,8 @@ The [contract checker](scripts/check-api-contracts.mjs) extracts GraphQL operati
 ```sh
 npm run check:contracts -- /path/to/Backend/src/schema.gql
 ```
+
+After a build, `npm run start` serves the standalone production output on port 3001. Set `PORT` to override it.
 
 This static check can catch a removed field or incompatible argument type without executing a mutation. It cannot establish runtime permissions, database migration status or the correctness of an audit entry.
 
