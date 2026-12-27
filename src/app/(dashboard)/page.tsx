@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { DashboardView } from "./view";
+import { WorkQueue } from "./work-queue";
 
-export const metadata: Metadata = { title: "Tổng quan" };
+export const metadata: Metadata = { title: "Việc cần xử lý" };
 
-export default function DashboardPage() {
-  return <DashboardView />;
+export default function HomePage() {
+  return <WorkQueue />;
 }

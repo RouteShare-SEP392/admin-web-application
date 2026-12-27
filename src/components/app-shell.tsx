@@ -5,6 +5,7 @@ import {
   Car,
   IdCard,
   LayoutDashboard,
+  ListTodo,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -43,7 +44,10 @@ interface NavItem {
 const NAV: { title: string | null; items: NavItem[] }[] = [
   {
     title: null,
-    items: [{ href: "/", label: "Tổng quan", icon: LayoutDashboard }],
+    items: [
+      { href: "/", label: "Việc cần xử lý", icon: ListTodo },
+      { href: "/overview", label: "Tổng quan", icon: LayoutDashboard },
+    ],
   },
   {
     title: "Xét duyệt",

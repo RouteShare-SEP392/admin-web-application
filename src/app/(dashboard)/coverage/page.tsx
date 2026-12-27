@@ -3,7 +3,8 @@ import { Card, PageHeader } from "@/components/ui/misc";
 import { ADMIN_MODULES } from "@/lib/admin-modules";
 
 const workspace = [
-  { title: "Tổng quan", href: "/", description: "Số liệu tài khoản, chuyến đi và hồ sơ chờ xét duyệt." },
+  { title: "Việc cần xử lý", href: "/", description: "Yêu cầu hỗ trợ, chuyến trễ giờ, khoản chưa thu, giao dịch ví và giấy tờ đang chờ." },
+  { title: "Tổng quan", href: "/overview", description: "Số liệu hiện tại, xu hướng 7, 30 hoặc 90 ngày và so sánh với kỳ trước." },
   { title: "Người dùng", href: "/users", description: "Tra cứu tài khoản và hồ sơ liên quan." },
   { title: "Xét duyệt tài xế", href: "/verifications/drivers", description: "Hàng chờ giấy tờ và quyết định xét duyệt." },
   { title: "Xét duyệt phương tiện", href: "/verifications/vehicles", description: "Hàng chờ đăng ký phương tiện và quyết định xét duyệt." },

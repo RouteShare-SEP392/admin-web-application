@@ -100,9 +100,9 @@ function ConversationDetail({ id, userId, refresh }: { id: string; userId?: stri
   </section>;
 }
 
-export function ConversationReports({userId}: {userId?: string}) {
+export function ConversationReports({userId, initialId}: {userId?: string; initialId?: string}) {
   const [before, setBefore] = useState<string>();
-  const [selected, setSelected] = useState<string>();
+  const [selected, setSelected] = useState(initialId);
   const { data, loading, error, refetch } = useQuery<{ adminBookingIncidentReports: Row[] }>(LIST, {
     variables: { before }, fetchPolicy: "no-cache",
   });

@@ -31,7 +31,7 @@ import { isExistingApiMocked } from "@/lib/mock-mode";
 import type { VerificationStatus } from "@/lib/types";
 import { errorMessage, formatDateTime } from "@/lib/utils";
 
-export function VehicleVerificationsView() {
+export function VehicleVerificationsView({ initialId }: { initialId?: string }) {
   const [review, { loading: reviewing }] = useMutation(REVIEW_VEHICLE_VERIFICATION, {
     refetchQueries: [VEHICLE_VERIFICATION_QUEUE, PENDING_COUNTS],
   });
@@ -41,7 +41,7 @@ export function VehicleVerificationsView() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(initialId ?? null);
   const [reviewError, setReviewError] = useState<string | null>(null);
 
   const keyword = useDebouncedValue(search.trim());
@@ -52,7 +52,9 @@ export function VehicleVerificationsView() {
   const result = data?.adminVehicleVerificationQueue;
   const waiting = loading || search.trim() !== keyword;
   const rows = waiting || error ? [] : result?.items ?? [];
-  const queueSelection = rows.find((doc) => doc.id === activeId);
+  // Mở đúng giấy tờ được chọn từ danh sách việc, kể cả khi nó nằm ở trang khác của hàng chờ.
+  const linked = activeId && activeId === initialId ? { id: activeId } : undefined;
+  const queueSelection = rows.find((doc) => doc.id === activeId) ?? linked;
   const detail = useQuery(VEHICLE_VERIFICATION_DETAIL, queueSelection
     ? { variables: { id: queueSelection.id }, fetchPolicy: "network-only" }
     : skipToken);
@@ -79,6 +81,7 @@ export function VehicleVerificationsView() {
           : `Đã từ chối giấy tờ xe ${selected.vehicle.plateNumber}.`,
       );
       closeDialog();
+      setActiveId(null);
     } catch (cause) {
       if (CombinedGraphQLErrors.is(cause) && cause.errors.some((item) => item.extensions?.status === 409)) {
         closeDialog();

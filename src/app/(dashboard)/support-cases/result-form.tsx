@@ -31,7 +31,7 @@ export function ResultForm({ conversation = false, onPublish }: {
     }
   }
 
-  return <section className="space-y-3 rounded-xl border border-line p-4">
+  return <section className="space-y-3 rounded-2xl border border-line bg-white p-5">
     <h3 className="font-semibold">Trả lời người gửi</h3>
     <p className="text-sm text-muted">{conversation
       ? "Phản hồi sẽ xuất hiện trong hộp thư và có thể hiện trên màn hình khóa. Không ghi thông tin riêng tư."

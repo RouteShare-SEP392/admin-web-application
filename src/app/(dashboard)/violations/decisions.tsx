@@ -4,10 +4,13 @@ import { gql, type TypedDocumentNode } from "@apollo/client";
 import { skipToken, useMutation, useQuery } from "@apollo/client/react";
 import Link from "next/link";
 import { useState } from "react";
+import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Card, EmptyState, ErrorState } from "@/components/ui/misc";
 import { ACCOUNT_CONDUCT, CONDUCT_CATALOG, type ConductRole as Role, type ConductDecision as Decision } from "@/lib/account-conduct";
+import { TRIP_STATUS } from "@/lib/labels";
+import type { TripStatus } from "@/lib/types";
 import { formatDateTime } from "@/lib/utils";
 
 type Subject = { userId: string; name: string; role: Role; bookingId?: string };
@@ -22,6 +25,12 @@ const BOOKINGS: TypedDocumentNode<{ adminJourneyBookings: { items: Booking[]; to
     adminJourneyBookings(tripId: $tripId, input: $input) { total items { id bookingCode passengerId passengerName status } }
   }
 `;
+type TripMatch = { tripId: string; status: TripStatus; departureTime: string; origin: string | null; destination: string | null; driverName: string; bookingId: string | null; bookingCode: string | null; passengerName: string | null };
+const FIND_TRIPS: TypedDocumentNode<{ adminConductTrips: TripMatch[] }, { search: string }> = gql`
+  query ConductTripSearch($search: String!) {
+    adminConductTrips(search: $search) { tripId status departureTime origin destination driverName bookingId bookingCode passengerName }
+  }
+`;
 const DEDUCT: TypedDocumentNode<{ adminDeductConduct: string }, { input: Deduction }> = gql`
   mutation RecordConductDeduction($input: DeductConductInput!) { adminDeductConduct(input: $input) }
 `;
@@ -31,27 +40,59 @@ const REVERSE: TypedDocumentNode<{ adminReverseConduct: string }, { decisionId: 
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const PAGE_SIZE = 20;
+const MATCH_LIMIT = 20;
 const FIELD = "w-full rounded-lg border border-line bg-white px-3 py-2";
 const roleLabel = (role: Role) => role === "DRIVER" ? "Tài xế" : "Hành khách";
 
 export function ConductDecisions({ initialTripId, referenceBookingId }: { initialTripId: string; referenceBookingId: string }) {
-  const initial = UUID.test(initialTripId) ? initialTripId : "";
-  const [draft, setDraft] = useState(initial);
-  const [tripId, setTripId] = useState(initial);
+  const [selected, setSelected] = useState(UUID.test(initialTripId)
+    ? { tripId: initialTripId, bookingId: UUID.test(referenceBookingId) ? referenceBookingId : "" } : null);
+  const [draft, setDraft] = useState("");
+  const [search, setSearch] = useState("");
+  const result = useQuery(FIND_TRIPS, search ? { variables: { search }, fetchPolicy: "network-only" } : skipToken);
+  const matches = result.loading || result.error ? undefined : result.data?.adminConductTrips;
+
   return <div className="space-y-4">
     <Card className="space-y-3 p-5">
       <h2 className="font-semibold">Xử lý vi phạm theo chuyến</h2>
       <p className="text-sm text-muted">Chỉ ghi quyết định sau khi xác minh. Mỗi tài khoản, ở mỗi vai trò, chỉ ghi một quyết định trừ điểm cho một chuyến. Phản ánh, đánh giá hoặc cước chưa thu không tự động làm mất điểm.</p>
-      <Link className="text-sm text-brand-700 underline" href="/support-cases" target="_blank" rel="noopener">Mở hồ sơ hỗ trợ để đối chiếu</Link>
-      <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); setTripId(draft.trim()); }}>
-        <label className="min-w-0 flex-1 basis-64 text-sm">ID chuyến
-          <input className={FIELD} value={draft} onChange={(event) => setDraft(event.target.value)} required maxLength={36} />
-        </label>
-        <Button type="submit" disabled={!UUID.test(draft.trim())}>Tra cứu chuyến</Button>
-      </form>
-      {draft && !UUID.test(draft.trim()) ? <p className="text-sm text-muted">Nhập ID chuyến đầy đủ hoặc mở từ chi tiết chuyến đi.</p> : null}
+      <p className="text-sm">Nếu người dùng đã gửi yêu cầu, hãy <Link className="text-brand-700 underline" href="/support-cases">xử lý trong hồ sơ hỗ trợ</Link>: chuyến và người liên quan có sẵn ở đó.</p>
+      {selected ? (
+        <Button variant="secondary" onClick={() => setSelected(null)}>Tìm chuyến khác</Button>
+      ) : (
+        <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
+          event.preventDefault();
+          const term = draft.trim();
+          if (term === search) void result.refetch().catch(() => {});
+          else setSearch(term);
+        }}>
+          <label className="min-w-0 flex-1 basis-64 text-sm">Mã đặt chỗ, tên hoặc số điện thoại
+            <input className={FIELD} type="search" placeholder="Ví dụ: RS-DON002" value={draft} onChange={(event) => setDraft(event.target.value)} required minLength={2} maxLength={100} />
+          </label>
+          <Button type="submit" disabled={draft.trim().length < 2}>Tìm chuyến</Button>
+        </form>
+      )}
     </Card>
-    {tripId ? <TripSubjects key={tripId} tripId={tripId} referenceBookingId={tripId === initial && UUID.test(referenceBookingId) ? referenceBookingId : ""} /> : null}
+    {selected ? <TripSubjects key={`${selected.tripId}:${selected.bookingId}`} tripId={selected.tripId} referenceBookingId={selected.bookingId} /> : null}
+    {!selected && search ? <Card className="p-5" aria-label="Kết quả tìm chuyến">
+      {result.loading ? <p role="status">Đang tìm chuyến…</p> : null}
+      {result.error ? <ErrorState error={result.error} onRetry={() => void result.refetch().catch(() => {})} /> : null}
+      {matches?.length === 0 ? <EmptyState title="Không tìm thấy chuyến" description="Kiểm tra lại mã đặt chỗ, tên hoặc nhập đủ số điện thoại." /> : null}
+      {matches?.length ? <>
+        <p className="text-sm text-muted">{matches.length === MATCH_LIMIT ? `Hiện ${MATCH_LIMIT} kết quả đầu. Nhập mã đặt chỗ để tìm chính xác hơn.` : `${matches.length} kết quả`}</p>
+        <ul className="mt-2 divide-y divide-line">
+          {matches.map((match) => <li key={`${match.tripId}:${match.bookingId ?? ""}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0 space-y-1 text-sm">
+              <p className="font-medium break-words">{match.origin ?? "—"} → {match.destination ?? "—"}</p>
+              <p className="flex flex-wrap items-center gap-2 text-muted">{formatDateTime(match.departureTime)} <StatusBadge meta={TRIP_STATUS[match.status]} /></p>
+              <p className="break-words">Tài xế: {match.driverName}{match.bookingCode ? ` · Khách: ${match.passengerName} · ${match.bookingCode}` : ""}</p>
+            </div>
+            {match.status === "PUBLISHED" ? <span className="text-sm text-muted">Chuyến chưa chạy</span>
+              : <Button variant="secondary" onClick={() => setSelected({ tripId: match.tripId, bookingId: match.bookingId ?? "" })}>Chọn chuyến</Button>}
+          </li>)}
+        </ul>
+      </> : null}
+    </Card> : null}
   </div>;
 }
 
@@ -71,7 +112,7 @@ function TripSubjects({ tripId, referenceBookingId }: { tripId: string; referenc
   return <div className="space-y-4">
     <Card className="space-y-3 p-5">
       <h2 className="font-semibold">Chọn người cần xử lý</h2>
-      {referenceBookingId ? <p className="break-all text-sm text-muted">Lượt đặt từ hồ sơ để đối chiếu: {referenceBookingId}. Hãy kiểm tra đúng người trước khi chọn.</p> : null}
+      {referenceBookingId ? <p className="text-sm text-muted">Lượt đặt cần đối chiếu được đánh dấu bên dưới. Kiểm tra đúng người trước khi chọn.</p> : null}
       <p className="text-sm">Khởi hành theo lịch: {formatDateTime(record.departureTime)}</p>
       <Link className="block text-sm text-brand-700 underline" href={`/trips/${tripId}`} target="_blank" rel="noopener">Mở chi tiết chuyến và mốc hành trình</Link>
       <Button variant="secondary" aria-pressed={subject?.role === "DRIVER"} onClick={() => setSubject({ userId: record.driver.id, name: record.driver.fullName, role: "DRIVER" })}>Tài xế: {record.driver.fullName}</Button>
