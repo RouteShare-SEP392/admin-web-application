@@ -26,10 +26,11 @@ export const VERIFICATION_STATUS: Record<VerificationStatus, StatusMeta> = {
   REJECTED: { label: "Từ chối", tone: "bad" },
 };
 
-export const USER_STATUS: Record<UserStatus, StatusMeta> = {
-  ACTIVE: { label: "Hoạt động", tone: "good" },
-  SUSPENDED: { label: "Bị khoá", tone: "bad" },
-  DEACTIVATED: { label: "Đã vô hiệu", tone: "neutral" },
+/** `shortLabel` dùng khi tiêu đề cột đã nói rõ đây là tài khoản. */
+export const USER_STATUS: Record<UserStatus, StatusMeta & { shortLabel: string }> = {
+  ACTIVE: { label: "Tài khoản hoạt động", shortLabel: "Hoạt động", tone: "good" },
+  SUSPENDED: { label: "Tài khoản bị khoá", shortLabel: "Bị khoá", tone: "bad" },
+  DEACTIVATED: { label: "Tài khoản đã vô hiệu", shortLabel: "Đã vô hiệu", tone: "neutral" },
 };
 
 export const TRIP_STATUS: Record<TripStatus, StatusMeta> = {

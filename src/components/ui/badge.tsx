@@ -1,5 +1,7 @@
+import { Ban, Check, Lock, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Tone } from "@/lib/labels";
+import { USER_STATUS, type Tone } from "@/lib/labels";
+import type { UserStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const TONES: Record<Tone, string> = {
@@ -20,10 +22,13 @@ const DOTS: Record<Tone, string> = {
 
 export function Badge({
   tone = "neutral",
+  icon: Icon,
   children,
   className,
 }: {
   tone?: Tone;
+  /** Thay chấm màu khi chấm dễ bị hiểu nhầm. */
+  icon?: LucideIcon;
   children: ReactNode;
   className?: string;
 }) {
@@ -35,10 +40,26 @@ export function Badge({
         className,
       )}
     >
-      <span className={cn("size-1.5 rounded-full", DOTS[tone])} aria-hidden />
+      {Icon ? (
+        <Icon className="size-3.5" aria-hidden />
+      ) : (
+        <span className={cn("size-1.5 rounded-full", DOTS[tone])} aria-hidden />
+      )}
       {children}
     </span>
   );
+}
+
+const USER_STATUS_ICON: Record<UserStatus, LucideIcon> = {
+  ACTIVE: Check,
+  SUSPENDED: Lock,
+  DEACTIVATED: Ban,
+};
+
+/** Tình trạng tài khoản. Dùng icon vì chấm xanh trông như dấu đang trực tuyến. */
+export function UserStatusBadge({ status, short = false }: { status: UserStatus; short?: boolean }) {
+  const { label, shortLabel, tone } = USER_STATUS[status];
+  return <Badge tone={tone} icon={USER_STATUS_ICON[status]}>{short ? shortLabel : label}</Badge>;
 }
 
 export function StatusBadge({ meta }: { meta: { label: string; tone: Tone } }) {

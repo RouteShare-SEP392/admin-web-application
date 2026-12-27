@@ -7,6 +7,7 @@ import {
   IdCard,
   Route,
   UserCheck,
+  UserPlus,
   CalendarClock,
   RefreshCw,
   type LucideIcon,
@@ -70,20 +71,17 @@ export function DashboardView() {
               note="Đã bắt đầu trên ứng dụng"
             />
             <StatTile
-              icon={IdCard}
-              label="Tài xế đang chờ duyệt"
-              value={stats.pendingDrivers}
-              note="Đếm theo hồ sơ tài xế"
+              icon={UserPlus}
+              label="Người dùng mới"
+              value={stats.newUsersLast7Days}
+              note={`Trong 7 ngày qua · Tổng ${formatNumber(stats.totalUsers)} tài khoản`}
             />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <Card>
-              <CardHeader
-                title="Người dùng mới"
-                description="Số tài khoản đăng ký mỗi ngày trong 7 ngày gần nhất (giờ Việt Nam)"
-              />
-              <SignupsChart days={stats.signupsByDay} />
+              <CardHeader title="Chuyến đi theo trạng thái" description="Tất cả chuyến đã tạo" />
+              <TripStatusBars rows={stats.tripsByStatus} />
             </Card>
 
             <Card>
@@ -93,6 +91,7 @@ export function DashboardView() {
                   href="/verifications/drivers"
                   icon={IdCard}
                   label="Giấy tờ tài xế chờ duyệt"
+                  note="Gồm cả giấy tờ gửi thêm hoặc gửi lại"
                   count={stats.pendingDriverVerifications}
                 />
                 <TaskLink
@@ -105,11 +104,6 @@ export function DashboardView() {
               <div className="m-5 rounded-xl bg-gray-50 p-4"><p className="text-xs font-medium text-muted">Tra cứu nhanh</p><div className="mt-3 flex flex-wrap gap-2">{[["/trips", "Chuyến đi"], ["/users", "Người dùng"], ["/journey-history", "Lịch sử"]].map(([href, label]) => <Link key={href} href={href} className="rounded-lg border border-line bg-white px-3 py-2 text-xs font-medium transition-colors hover:border-brand-300 hover:text-brand-700">{label}</Link>)}</div></div>
             </Card>
           </div>
-
-          <Card>
-            <CardHeader title="Chuyến đi theo trạng thái" description="Tất cả chuyến đã tạo" />
-            <TripStatusBars rows={stats.tripsByStatus} />
-          </Card>
         </div>
       )}
     </>
@@ -147,11 +141,13 @@ function TaskLink({
   href,
   icon: Icon,
   label,
+  note,
   count,
 }: {
   href: string;
   icon: LucideIcon;
   label: string;
+  note?: string;
   count: number;
 }) {
   return (
@@ -161,7 +157,10 @@ function TaskLink({
         className="rs-task-link group flex min-h-16 items-center gap-3 px-5 py-3.5 text-sm transition-colors hover:bg-brand-50/60"
       >
         <Icon className="size-5 shrink-0 text-brand-700" aria-hidden />
-        <span className="flex-1 font-medium">{label}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{label}</span>
+          {note && <span className="mt-0.5 block text-xs text-muted">{note}</span>}
+        </span>
         <span
           className={
             count > 0
@@ -174,55 +173,6 @@ function TaskLink({
         <ChevronRight className="size-4 text-subtle transition-transform group-hover:translate-x-1" aria-hidden />
       </Link>
     </li>
-  );
-}
-
-/** Biểu đồ cột một chuỗi: giá trị hiện khi rê chuột hoặc focus, kèm bảng cho trình đọc màn hình. */
-function SignupsChart({ days }: { days: DashboardStats["signupsByDay"] }) {
-  const max = Math.max(...days.map((day) => day.count), 1);
-  // "2026-10-10" -> "10/10"
-  const dayLabel = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
-
-  return (
-    <div className="min-w-0 p-5">
-      <div className="flex h-56 items-end gap-2 border-b border-line pt-10 sm:gap-3">
-        {days.map((day, index) => (
-          <button type="button" key={day.date} aria-label={`${dayLabel(day.date)}: ${day.count} người dùng mới`} className="group relative flex h-full min-w-0 flex-1 cursor-default items-end justify-center rounded-t outline-offset-2 hover:z-10 focus-visible:z-10">
-            <span aria-hidden="true" className={`pointer-events-none absolute bottom-full z-20 mb-2 rounded-md bg-ink px-2 py-1 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 ${index === 0 ? "left-0" : index === days.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2"}`}>
-              {dayLabel(day.date)}: {day.count} người dùng
-            </span>
-            <span aria-hidden="true"
-              className="rs-chart-bar w-full max-w-10 rounded-t-lg bg-gradient-to-t from-brand-700 to-brand-400 transition-colors group-hover:from-brand-900 group-hover:to-brand-500"
-              style={{ height: `${(day.count / max) * 100}%`, minHeight: day.count > 0 ? 4 : 0 }}
-            />
-          </button>
-        ))}
-      </div>
-      <div className="mt-2 flex gap-3 text-xs text-muted tabular-nums" aria-hidden>
-        {days.map((day) => (
-          <span key={day.date} className="flex-1 text-center">
-            {dayLabel(day.date)}
-          </span>
-        ))}
-      </div>
-      <table className="sr-only">
-        <caption>Người dùng mới theo ngày</caption>
-        <thead>
-          <tr>
-            <th scope="col">Ngày</th>
-            <th scope="col">Số người dùng mới</th>
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((day) => (
-            <tr key={day.date}>
-              <td>{dayLabel(day.date)}</td>
-              <td>{day.count}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 
