@@ -16,6 +16,7 @@ export type AccountLock = {
 
 export type AccountLockObligations = {
   driverTrips: number;
+  driverTripBookings: number;
   passengerBookings: number;
   unsettledPayments: number;
 };
@@ -32,7 +33,7 @@ export const ACCOUNT_LOCKS: TypedDocumentNode<
 > = gql`
   query AdminAccountLocks($userId: ID!) {
     adminAccountLocks(userId: $userId) { ...AccountLockFields }
-    adminAccountLockObligations(userId: $userId) { driverTrips passengerBookings unsettledPayments }
+    adminAccountLockObligations(userId: $userId) { driverTrips driverTripBookings passengerBookings unsettledPayments }
   }
   ${ACCOUNT_LOCK_FIELDS}
 `;
@@ -60,7 +61,7 @@ export const END_ACCOUNT_LOCK: TypedDocumentNode<
 /** Những việc còn dở khiến tài khoản chưa khoá ngay được; rỗng nghĩa là khoá được ngay. */
 export function remainingWork(work: AccountLockObligations): string[] {
   return [
-    work.driverTrips > 0 ? `${work.driverTrips} chuyến làm tài xế` : null,
+    work.driverTrips > 0 ? `${work.driverTrips} chuyến làm tài xế${work.driverTripBookings > 0 ? ` (${work.driverTripBookings} lượt khách đã đặt)` : ""}` : null,
     work.passengerBookings > 0 ? `${work.passengerBookings} chỗ đã đặt` : null,
     work.unsettledPayments > 0 ? `${work.unsettledPayments} khoản chưa xác nhận thanh toán` : null,
   ].filter((item): item is string => item !== null);

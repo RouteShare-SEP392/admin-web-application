@@ -31,7 +31,7 @@ import { isExistingApiMocked } from "@/lib/mock-mode";
 import type { DriverVerificationType, VerificationStatus } from "@/lib/types";
 import { errorMessage, formatDate, formatDateTime } from "@/lib/utils";
 
-export function DriverVerificationsView() {
+export function DriverVerificationsView({ initialId }: { initialId?: string }) {
   const [review, { loading: reviewing }] = useMutation(REVIEW_DRIVER_VERIFICATION, {
     refetchQueries: [DRIVER_VERIFICATION_QUEUE, PENDING_COUNTS],
   });
@@ -42,7 +42,7 @@ export function DriverVerificationsView() {
   const [page, setPage] = useState(1);
   const [type, setType] = useState<DriverVerificationType | "">("");
   const [decision, setDecision] = useState<{ id: string; status: "APPROVED" | "REJECTED" } | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(initialId ?? null);
   const [reviewError, setReviewError] = useState<string | null>(null);
 
   const keyword = useDebouncedValue(search.trim());
@@ -53,8 +53,10 @@ export function DriverVerificationsView() {
   const result = data?.adminDriverVerificationQueue;
   const waiting = loading || search.trim() !== keyword;
   const rows = waiting || error ? [] : result?.items ?? [];
+  // Mở đúng giấy tờ được chọn từ danh sách việc, kể cả khi nó nằm ở trang khác của hàng chờ.
+  const linked = activeId && activeId === initialId ? { id: activeId } : undefined;
   // Chưa chọn thì mở giấy tờ đầu hàng chờ.
-  const queueSelection = rows.find((doc) => doc.id === activeId) ?? rows[0];
+  const queueSelection = rows.find((doc) => doc.id === activeId) ?? linked ?? rows[0];
   const detail = useQuery(DRIVER_VERIFICATION_DETAIL, queueSelection
     ? { variables: { id: queueSelection.id }, fetchPolicy: "network-only" }
     : skipToken);
@@ -166,7 +168,7 @@ export function DriverVerificationsView() {
         ) : null}
         </aside>
         {active ? <section key={active.id} className="rs-review-detail min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-5"><div><p className="mb-1 text-[10px] font-semibold tracking-widest text-muted uppercase">Giấy tờ đang xem</p><h2 className="text-lg font-semibold">{active.driverProfile.user.fullName}</h2></div><Badge>Chờ xét duyệt</Badge></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-5"><div><p className="mb-1 text-[10px] font-semibold tracking-widest text-muted uppercase">Giấy tờ đang xem</p><h2 className="text-lg font-semibold">{active.driverProfile.user.fullName}</h2></div><StatusBadge meta={VERIFICATION_STATUS[active.status]} /></div>
           <div className="grid items-stretch lg:grid-cols-[minmax(0,1fr)_220px]">
             <VerificationDocumentViewer front={active.frontPhotoUrl ?? null} back={active.backPhotoUrl ?? null} />
             <div className="min-w-0 space-y-6 border-t border-line p-5 break-words lg:border-t-0 lg:border-l"><section><h3 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Thông tin giấy tờ</h3><p className="text-sm font-medium">{DRIVER_DOCUMENT_TYPE[active.type]}</p><p className="mt-2 font-mono text-lg tracking-wide">{active.documentNumber}</p>{active.licenseClass ? <div className="mt-2"><Badge>Hạng {active.licenseClass}</Badge></div> : null}</section><section><h3 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Trạng thái hồ sơ tài xế</h3><StatusBadge meta={VERIFICATION_STATUS[active.driverProfile.verificationStatus]} /></section><section><h3 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Người nộp</h3><PersonCell person={active.driverProfile.user} /><dl className="mt-3 divide-y divide-line text-sm"><Fact label="Ngày sinh">{formatDate(active.driverProfile.user.dateOfBirth)}</Fact><Fact label="Điện thoại">{active.driverProfile.user.phone ?? "—"}</Fact><Fact label="Kinh nghiệm">{active.driverProfile.experienceYears} năm</Fact></dl></section></div>
