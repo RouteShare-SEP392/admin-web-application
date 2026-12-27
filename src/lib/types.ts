@@ -50,7 +50,8 @@ export interface User {
   ratingAsDriver: number;
   ratingAsPassenger: number;
   totalRidesAsDriver: number;
-  totalRidesAsPassenger: number;
+  reviewCountAsDriver: number;
+  reviewCountAsPassenger: number;
   createdAt: string;
   updatedAt: string;
   driverProfile: DriverProfile | null;

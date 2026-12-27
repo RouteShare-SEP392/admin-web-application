@@ -19,7 +19,7 @@ export function Select({
   className,
   ...props
 }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(CONTROL, "h-10 w-full pr-8 sm:w-auto", className)} {...props} />;
+  return <select className={cn(CONTROL, "h-10 w-full sm:w-auto", className)} {...props} />;
 }
 
 export function Textarea({

@@ -256,7 +256,8 @@ const USER_DETAIL_FIELDS = gql`
     ratingAsDriver
     ratingAsPassenger
     totalRidesAsDriver
-    totalRidesAsPassenger
+    reviewCountAsDriver
+    reviewCountAsPassenger
     createdAt
     updatedAt
     driverProfile {
