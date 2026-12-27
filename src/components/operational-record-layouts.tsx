@@ -77,13 +77,21 @@ const AUDIT_ACTIONS: Record<string, string> = {
   CONVERSATION_REPORT: "Báo cáo hội thoại",
   SYSTEM_SETTING: "Thay đổi cấu hình",
   CONDUCT_DECISION: "Quyết định tuân thủ",
+  ACCOUNT_LOCK: "Khoá tài khoản",
 };
 
 const AUDIT_RESULTS: Record<string, string> = {
   APPROVED: "Đã duyệt", REJECTED: "Đã từ chối", CLAIMED: "Đã nhận xử lý",
   REASSIGNED: "Đã chuyển xử lý", RECLASSIFIED: "Đã đổi phân loại", LINKED: "Đã liên kết",
   RESOLVED: "Đã giải quyết", REOPENED: "Đã mở lại", RECORDED: "Đã ghi nhận", REVERSED: "Đã đảo quyết định",
+  REQUESTED: "Đã đặt lệnh khoá", CANCELLED: "Đã huỷ lệnh khoá", UNLOCKED: "Đã mở khoá",
 };
+
+/** Backend ghi "KẾT_QUẢ" hoặc "KẾT_QUẢ · lý do". */
+function auditResult(detail: string): string {
+  const [code, ...rest] = detail.split(" · ");
+  return [AUDIT_RESULTS[code] ?? code, ...rest].join(" · ");
+}
 
 function AuditRows({ rows }: { rows: OperationalRow[] }) {
   return (
@@ -96,8 +104,8 @@ function AuditRows({ rows }: { rows: OperationalRow[] }) {
           </summary>
           <dl className="mt-3 grid gap-3 rounded-lg bg-canvas p-3 text-sm sm:grid-cols-2">
             <div><dt className="text-muted">Người thao tác</dt><dd>{row.subject || "Chưa ghi nhận"}</dd></div>
-            <div><dt className="text-muted">Kết quả</dt><dd>{row.detail ? AUDIT_RESULTS[row.detail] ?? row.detail : "Chưa ghi nhận"}</dd></div>
-            <div><dt className="text-muted">{row.status === "SYSTEM_SETTING" ? "Khóa cấu hình" : "Mã hồ sơ"}</dt><dd className="break-all">{row.reference}</dd></div>
+            <div><dt className="text-muted">Kết quả</dt><dd>{row.detail ? auditResult(row.detail) : "Chưa ghi nhận"}</dd></div>
+            <div><dt className="text-muted">{row.status === "SYSTEM_SETTING" ? "Khóa cấu hình" : row.status === "ACCOUNT_LOCK" ? "Mã người dùng" : "Mã hồ sơ"}</dt><dd className="break-all">{row.reference}</dd></div>
           </dl>
         </details>
       ))}

@@ -39,7 +39,8 @@ export const EXISTING_SDL = /* GraphQL */ `
     ratingAsDriver: Float!
     ratingAsPassenger: Float!
     totalRidesAsDriver: Int!
-    totalRidesAsPassenger: Int!
+    reviewCountAsDriver: Int!
+    reviewCountAsPassenger: Int!
     createdAt: DateTime!
     updatedAt: DateTime!
     driverProfile: DriverProfile

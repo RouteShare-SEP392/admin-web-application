@@ -16,7 +16,7 @@ export function AccountConductHistory({ userId, hasDriverProfile }: { userId: st
 
   return <section id="conduct-history" className="mb-6 scroll-mt-24" aria-label="Lịch sử vi phạm">
     <Card>
-      <CardHeader title="Lịch sử vi phạm" description="Điểm về 12 đầu mỗi tháng theo giờ Việt Nam. Hồ sơ vẫn giữ quyết định của các tháng trước." />
+      <CardHeader title="Lịch sử vi phạm" description="Điểm được đặt lại về 12 vào đầu mỗi tháng (giờ Việt Nam). Các quyết định của tháng trước vẫn được giữ lại." />
       <div className="space-y-4 p-5">
         {hasDriverProfile ? <div className="flex flex-wrap gap-2" aria-label="Vai trò">
           {(["PASSENGER", "DRIVER"] as const).map((value) => <Button key={value} variant={role === value ? "primary" : "secondary"} aria-pressed={role === value} onClick={() => { setRole(value); setPage(1); }}>{value === "DRIVER" ? "Tài xế" : "Hành khách"}</Button>)}

@@ -118,9 +118,11 @@ export function TableSkeleton({ rows = 6 }: { rows?: number }) {
 export function EmptyState({
   title,
   description,
+  action,
 }: {
   title: string;
   description?: string;
+  action?: ReactNode;
 }) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
@@ -129,6 +131,7 @@ export function EmptyState({
       </span>
       <p className="font-medium">{title}</p>
       {description ? <p className="mt-1 max-w-sm text-sm text-muted">{description}</p> : null}
+      {action ? <div className="mt-4">{action}</div> : null}
     </div>
   );
 }

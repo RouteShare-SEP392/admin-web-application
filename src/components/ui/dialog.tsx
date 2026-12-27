@@ -91,6 +91,7 @@ interface ReasonDialogProps {
   danger?: boolean;
   busy?: boolean;
   error?: string | null;
+  maxLength?: number;
   onConfirm: (reason: string) => void;
 }
 
@@ -109,6 +110,7 @@ function ReasonDialogForm({
   danger,
   busy,
   error,
+  maxLength,
   onConfirm,
 }: ReasonDialogProps) {
   const [reason, setReason] = useState("");
@@ -155,6 +157,7 @@ function ReasonDialogForm({
             id={inputId}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
+            maxLength={maxLength}
             autoFocus
             required
           />
