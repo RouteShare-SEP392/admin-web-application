@@ -32,6 +32,8 @@ export const SETTINGS_CATALOG = {
   activePassedPickupMeters: { label: "Ngưỡng qua điểm đón", unit: "m", group: "Vị trí chuyến đang chạy", min: 50, max: 500, effect: "Backend kiểm tra tiến độ và chất lượng GPS trước khi xử lý yêu cầu." },
   repeatPassengerDiscountMaxPercent: { label: "Giảm tối đa cho khách quen", unit: "%", group: "Giá và phí", min: 5, max: 100, effect: "Giới hạn mức giảm tài xế có thể đặt cho khách quen." },
   tripEditCutoffMinutes: { label: "Ngừng cho sửa trước giờ khởi hành", unit: "phút", group: "Lịch trình", min: 0, max: 2147483647, effect: "Chặn sửa sát giờ theo cả giờ đã đăng và giờ mới. Hủy chuyến là thao tác riêng." },
+  scheduleConflictBufferMinutes: { label: "Thời gian nghỉ giữa hai chuyến", unit: "phút", group: "Chuyến định kỳ", min: 0, max: 2147483647, effect: "Tính từ giờ đến dự kiến tới giờ xuất phát tiếp theo của tài xế hoặc xe." },
+  maxRecurringTimeSlotsPerDay: { label: "Số khung giờ tối đa mỗi ngày", unit: "khung giờ", group: "Chuyến định kỳ", min: 1, max: 2147483647, effect: "Áp dụng khi tạo, sửa hoặc đăng lịch định kỳ." },
   recurringPassengerPriorityMinutes: { label: "Thời gian ưu tiên hành khách", unit: "phút", group: "Chuyến định kỳ", min: 1, max: 2147483647, effect: "Thời hạn ưu tiên khi chuyến định kỳ được đăng." },
   recurringDriverCheckLocalTime: { label: "Giờ kiểm tra lịch hằng ngày", unit: "", group: "Chuyến định kỳ", effect: "Giờ Việt Nam, theo định dạng 24 giờ." },
   recurringDriverReminderLeadMinutes: { label: "Thời gian báo trước cho tài xế", unit: "phút", group: "Chuyến định kỳ", min: 1, max: 10080, effect: "Ngưỡng nhắc tài xế khi lịch đã đăng sắp hết." },
